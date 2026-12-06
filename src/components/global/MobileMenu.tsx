@@ -10,6 +10,7 @@ interface MobileMenuProps {
   onClose: () => void;
   songId: string;
   isAdmin?: boolean;
+  isLoggedIn?: boolean;
 }
 
 export const MobileMenu = ({
@@ -17,6 +18,7 @@ export const MobileMenu = ({
   onClose,
   songId,
   isAdmin,
+  isLoggedIn,
 }: MobileMenuProps) => {
   const location = useLocation();
   const { t } = useTranslation("translation");
@@ -82,6 +84,16 @@ export const MobileMenu = ({
       >
         {t("navbar.melodies")}
       </MenuItem>
+      {isLoggedIn && (
+        <MenuItem
+          component={Link}
+          to={routes.melodiesAbc}
+          onClick={onClose}
+          style={{ padding: "12px 24px" }}
+        >
+          {t("navbar.abc")}
+        </MenuItem>
+      )}
       <MenuItem
         component={Link}
         to={routes.learningBook}

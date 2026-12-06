@@ -81,6 +81,16 @@ export const Navbar = () => {
               {t("navbar.melodies")}
             </StyledLink>
           </NavItem>
+          {userData?._id && (
+            <NavItem>
+              <StyledLink
+                to={routes.melodiesAbc}
+                className={location.pathname === routes.melodies && location.hash === "#abc" ? "active" : ""}
+              >
+                {t("navbar.abc")}
+              </StyledLink>
+            </NavItem>
+          )}
           <NavItem>
             <StyledLink
               to={routes.learningBook}
@@ -164,6 +174,7 @@ export const Navbar = () => {
         onClose={handleMobileMenuClose}
         songId={songId}
         isAdmin={userData?.isAdmin}
+        isLoggedIn={!!userData?._id}
       />
     </NavContainer>
   );
