@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
-import { Link, useHistory } from 'react-router-dom';
+import { Link, useHistory, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button as MuiButton, CircularProgress, TextField, Typography } from '@material-ui/core';
 import { Navbar } from '../global/Navbar';
@@ -26,6 +26,8 @@ c2 B2 A2 | G4 F2 | E2 F2 G2 | A6 |]`;
 
 const MAX_TITLE_LENGTH = 200;
 
+export const ABC_SECTION_ID = 'abc';
+
 type Parsed = { title: string; error?: undefined } | { error: string; title?: undefined };
 
 // Runs the same conversion the player uses, so a melody that saves also plays
@@ -41,6 +43,7 @@ const parseAbc = (abc: string): Parsed | null => {
 export const MyMelodies = () => {
   const { t } = useTranslation('translation');
   const history = useHistory();
+  const { hash } = useLocation();
   const {
     state: { userData },
   } = useContext(store);
@@ -65,6 +68,15 @@ export const MyMelodies = () => {
         setLoadError(true);
       });
   }, [isLoggedIn]);
+
+  // The menu's "ABC notation" link opens /melodies#abc: once the saved list above has
+  // loaded (so the layout no longer shifts), scroll down to the ABC input.
+  const isListSettled = melodies !== null || loadError;
+  useEffect(() => {
+    if (hash === `#${ABC_SECTION_ID}` && isListSettled) {
+      editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [hash, isListSettled]);
 
   const parsed = useMemo(() => parseAbc(abc), [abc]);
   const finalTitle = (title.trim() || parsed?.title || '').slice(0, MAX_TITLE_LENGTH);
@@ -246,7 +258,7 @@ export const MyMelodies = () => {
               )}
             </>
 
-            <Card ref={editorRef}>
+            <Card ref={editorRef} id={ABC_SECTION_ID}>
               <SectionTitle variant="h6">{t('melodies.abcSection')}</SectionTitle>
               <Hint>
                 {t('melodies.subtitle')}{' '}
