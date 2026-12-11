@@ -7,6 +7,7 @@ import {
   GraceNote,
   GraceNoteGroup,
   Renderer,
+  RenderContext,
   Stave,
   StaveNote,
   StaveTie,
@@ -199,19 +200,20 @@ export interface RenderedSheet {
   height: number;
 }
 
-export const renderSheet = (
-  container: HTMLDivElement,
-  sheet: Sheet,
-  keyInfo: KeyInfo,
-  width: number
-): RenderedSheet => {
-  container.innerHTML = '';
-  const renderer = new Renderer(container, Renderer.Backends.SVG);
-  const context = renderer.getContext();
-  // Draw smaller on phones so a line still holds a couple of bars.
-  const scale = width < NARROW_SCREEN ? NARROW_SCALE : 1;
-  const layoutWidth = width / scale;
+export interface SheetLayout {
+  sheet: Sheet;
+  keyInfo: KeyInfo;
+  built: BuiltMeasure[];
+  lines: number[][]; // measure indexes on each line
+  staves: Stave[]; // one per measure, not yet drawn
+  lineTops: number[]; // unscaled top of each line, including the room above the staff
+  height: number; // unscaled
+  scale: number;
+}
 
+// Packs the bars into lines that fit `width` px and places a stave for every bar.
+export const layoutSheet = (sheet: Sheet, keyInfo: KeyInfo, width: number, scale = 1): SheetLayout => {
+  const layoutWidth = width / scale;
   const built = sheet.measures.map((measure) => buildMeasure(measure, sheet, keyInfo));
   const minWidths = built.map(measureMinWidth);
   const lineHeader = headerWidth(keyInfo);
@@ -235,8 +237,8 @@ export const renderSheet = (
   });
   if (current.length) lines.push(current);
 
-  // Draw each line, stretched to the full width (the last line only if it is mostly full).
-  const staveByMeasure: Stave[] = [];
+  // Place each line, stretched to the full width (the last line only if it is mostly full).
+  const staves: Stave[] = [];
   const lineTops: number[] = [];
   let cursorY = 10;
   lines.forEach((line, lineIndex) => {
@@ -260,27 +262,42 @@ export const renderSheet = (
         else stave.setMeasure(measureIndex + 1);
       }
       if (measureIndex === sheet.measures.length - 1) stave.setEndBarType(BarlineType.END);
-      stave.setContext(context);
-      staveByMeasure[measureIndex] = stave;
+      staves[measureIndex] = stave;
       x += staveWidth;
     });
 
     cursorY = staveY + STAVE_TOP_SPACE + STAFF_HEIGHT + below + LINE_GAP;
   });
 
-  renderer.resize(width, cursorY * scale);
-  context.scale(scale, scale);
-  staveByMeasure.forEach((stave) => stave.draw());
+  return { sheet, keyInfo, built, lines, staves, lineTops, height: cursorY, scale };
+};
+
+// Draws lines [fromLine, toLine) of the layout into `context`, in unscaled layout units.
+// Every line is drawn at most once: VexFlow notes can't be drawn twice.
+export const drawSheetLines = (
+  context: RenderContext,
+  layout: SheetLayout,
+  fromLine = 0,
+  toLine = layout.lines.length
+): RenderedNote[] => {
+  const { built, lines, staves } = layout;
+  const lineOf = (measureIndex: number) => lines.findIndex((l) => l.includes(measureIndex));
+  const isDrawn = (measureIndex: number) => {
+    const line = lineOf(measureIndex);
+    return line >= fromLine && line < toLine;
+  };
 
   const rendered: RenderedNote[] = [];
   built.forEach((measure, measureIndex) => {
-    const stave = staveByMeasure[measureIndex];
+    if (!isDrawn(measureIndex)) return;
+    const stave = staves[measureIndex];
+    stave.setContext(context).draw();
     new Formatter().joinVoices([measure.voice]).formatToStave([measure.voice], stave);
     measure.voice.draw(context, stave);
     measure.beams.forEach((beam) => beam.setContext(context).draw());
     measure.tuplets.forEach((tuplet) => tuplet.setContext(context).draw());
 
-    const line = lines.findIndex((l) => l.includes(measureIndex));
+    const line = lineOf(measureIndex);
     measure.measure.elements.forEach((element, i) => {
       if (element.kind !== 'note') return;
       rendered.push({
@@ -297,21 +314,46 @@ export const renderSheet = (
   const flat = built.flatMap((measure, measureIndex) =>
     measure.notes.map((note, i) => ({ note, element: measure.measure.elements[i], measureIndex }))
   );
-  const lineOf = (measureIndex: number) => lines.findIndex((l) => l.includes(measureIndex));
   flat.forEach((item, i) => {
     const next = flat[i + 1];
     if (!item.element.tieToNext || !next) return;
-    if (lineOf(item.measureIndex) === lineOf(next.measureIndex)) {
+    const firstDrawn = isDrawn(item.measureIndex);
+    const lastDrawn = isDrawn(next.measureIndex);
+    if (firstDrawn && lastDrawn && lineOf(item.measureIndex) === lineOf(next.measureIndex)) {
       new StaveTie({ firstNote: item.note, lastNote: next.note, firstIndexes: [0], lastIndexes: [0] })
         .setContext(context)
         .draw();
-    } else {
-      new StaveTie({ firstNote: item.note, firstIndexes: [0] }).setContext(context).draw();
-      new StaveTie({ lastNote: next.note, lastIndexes: [0] }).setContext(context).draw();
+      return;
     }
+    if (firstDrawn) new StaveTie({ firstNote: item.note, firstIndexes: [0] }).setContext(context).draw();
+    if (lastDrawn) new StaveTie({ lastNote: next.note, lastIndexes: [0] }).setContext(context).draw();
   });
 
-  return { notes: rendered, lineTops: lineTops.map((top) => top * scale), height: cursorY * scale };
+  return rendered;
+};
+
+export const renderSheet = (
+  container: HTMLDivElement,
+  sheet: Sheet,
+  keyInfo: KeyInfo,
+  width: number
+): RenderedSheet => {
+  container.innerHTML = '';
+  const renderer = new Renderer(container, Renderer.Backends.SVG);
+  const context = renderer.getContext();
+  // Draw smaller on phones so a line still holds a couple of bars.
+  const scale = width < NARROW_SCREEN ? NARROW_SCALE : 1;
+  const layout = layoutSheet(sheet, keyInfo, width, scale);
+
+  renderer.resize(width, layout.height * scale);
+  context.scale(scale, scale);
+  const rendered = drawSheetLines(context, layout);
+
+  return {
+    notes: rendered,
+    lineTops: layout.lineTops.map((top) => top * scale),
+    height: layout.height * scale,
+  };
 };
 
 // Index of the note sounding at `tick` (normalised ticks), or -1 during a rest.
