@@ -9,8 +9,12 @@ import { MidiPlayer } from '../../utils/MidiPlayer';
 import { useNotesMoving } from '../../hooks/useNotesMoving';
 import { PlayerControls } from '../Controls/PlayerControls';
 import { useTranslation } from 'react-i18next';
-import { Typography } from '@material-ui/core';
+import { Button, CircularProgress, Typography } from '@material-ui/core';
+import PictureAsPdfIcon from '@material-ui/icons/PictureAsPdf';
 import { mainColors, theme } from '../../utils/theme';
+import { useSongTitle } from '../../hooks/useSongTitle';
+import { currentBrand } from '../../brand';
+import { track } from '../../utils/gtm';
 
 const MAX_SHEET_WIDTH = 1000;
 const ACTIVE_CLASS = 'sheet-note-active';
@@ -32,6 +36,8 @@ const MusicSheet: React.FC<MusicSheetProps> = ({ player }) => {
   const activeRef = useRef<{ index: number; line: number }>({ index: -1, line: -1 });
   const [isMusicViewValid, setIsMusicViewValid] = useState(true);
   const [width, setWidth] = useState(0);
+  const [isMakingPdf, setIsMakingPdf] = useState(false);
+  const songTitle = useSongTitle();
 
   useEffect(() => {
     if (player) {
@@ -110,6 +116,28 @@ const MusicSheet: React.FC<MusicSheetProps> = ({ player }) => {
     }
   }, [tick, midiData, isPlaying]);
 
+  const downloadPdf = async () => {
+    if (!sheetData || isMakingPdf) return;
+    setIsMakingPdf(true);
+    try {
+      // Loaded on first use: the PDF library is only needed here.
+      const { buildSheetPdf, downloadBlob, pdfFileName } = await import('./pdf');
+      const title = songTitle || activeSong?.name || '';
+      const pdf = await buildSheetPdf({
+        sheet: sheetData.sheet,
+        keyInfo: getKeyInfo(sheetData.keySignature),
+        title,
+        footer: currentBrand.siteUrl.replace(/^https?:\/\//, ''),
+      });
+      downloadBlob(pdf.output('blob'), pdfFileName(title));
+      track('sheet_pdf_download', { song_id: activeSong?.id });
+    } catch (error) {
+      console.error('Failed to make the music sheet PDF', error);
+    } finally {
+      setIsMakingPdf(false);
+    }
+  };
+
   return (
     <CenteredContainer>
       <SolidHeaderStyle />
@@ -120,7 +148,21 @@ const MusicSheet: React.FC<MusicSheetProps> = ({ player }) => {
             <Typography variant="h6">{t('noMusicSheetsSubtitle')}</Typography>
           </FallbackContainer>
         )}
-        <SheetContainer ref={sheetRef} hidden={!isMusicViewValid} />
+        <SheetColumn hidden={!isMusicViewValid}>
+          <SheetToolbar>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={downloadPdf}
+              disabled={!sheetData || isMakingPdf}
+              startIcon={isMakingPdf ? <CircularProgress size={16} /> : <PictureAsPdfIcon />}
+              title={t('musicSheetPdf.hint') ?? ''}
+            >
+              {t('musicSheetPdf.download')}
+            </Button>
+          </SheetToolbar>
+          <SheetContainer ref={sheetRef} />
+        </SheetColumn>
       </ScrollContainer>
       {isMusicViewValid && (
         <PlayerControlsContainer>
@@ -151,11 +193,27 @@ const ScrollContainer = styled.div`
   align-items: flex-start;
 `;
 
-const SheetContainer = styled.div`
+const SheetColumn = styled.div`
+  width: 100%;
   max-width: ${MAX_SHEET_WIDTH}px;
-  /* room for the song header above; below, enough room to scroll the last line well above the fixed
-     player controls, also on mobile where 100vh reaches under the browser toolbar */
+  /* room for the song header above */
   padding-top: 90px;
+`;
+
+const SheetToolbar = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 10px 4px;
+
+  .MuiButton-root {
+    background-color: ${theme.colors.white};
+    text-transform: none;
+  }
+`;
+
+const SheetContainer = styled.div`
+  /* enough room to scroll the last line well above the fixed player controls, also on mobile where
+     100vh reaches under the browser toolbar */
   padding-bottom: max(220px, 50vh);
 
   svg {

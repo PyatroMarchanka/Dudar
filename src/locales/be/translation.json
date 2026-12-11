@@ -34,6 +34,10 @@
   "musicSheetsSettings": "Від прагляду нот",
   "noMusicSheets": "Мы не можам паказаць ноты для гэтай песні",
   "noMusicSheetsSubtitle": "Вы можаце паглядзець яе на дудзе",
+  "musicSheetPdf": {
+    "download": "Спампаваць PDF",
+    "hint": "Спампаваць ноты ў PDF, каб раздрукаваць"
+  },
   "noIcon": "Няма іконкі",
   "tuner": "Цюнэр",
   "disableTuner": "Адключыць цюнэр",

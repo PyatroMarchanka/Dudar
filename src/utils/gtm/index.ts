@@ -19,7 +19,8 @@ export type AnalyticsEvent =
   | 'login'
   | 'melody_save'
   | 'melody_submit'
-  | 'pwa_install';
+  | 'pwa_install'
+  | 'sheet_pdf_download';
 
 export type AnalyticsParams = Record<string, string | number | boolean | undefined>;
 

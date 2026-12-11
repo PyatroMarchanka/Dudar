@@ -34,6 +34,10 @@
   "musicSheetsSettings": "Music sheets view",
   "noMusicSheets": "This song cannot be shown as a music sheet.",
   "noMusicSheetsSubtitle": "You can see it in the bagpipe view",
+  "musicSheetPdf": {
+    "download": "Download PDF",
+    "hint": "Download the music sheet as a PDF to print"
+  },
   "noIcon": "No icon",
   "semitones": "semitones",
   "tuner": "Tuner",
