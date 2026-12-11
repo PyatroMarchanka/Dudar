@@ -25,6 +25,7 @@ import { useContext, useEffect, useState } from 'react';
 import { addMissingAlt, firstImage, htmlToText } from '../../utils/articleSeo';
 import { currentBrand } from '../../brand';
 import { IconLanguageSelector } from '../Controls/LanguageSelector/IconLanguageSelector';
+import { ShareButton } from '../ShareButton';
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -303,13 +304,16 @@ const ArticlePage: React.FC = () => {
             value={(Object.values(Languages) as string[]).includes(lang) ? (lang as Languages) : undefined}
             onChange={openLanguage}
           />
-          {userData?.isAdmin && (
-            <Link to={`${routes.articleUpdate}/${post.slug}`} style={{ textDecoration: 'none' }}>
-              <IconButton>
-                <Edit color="primary" />
-              </IconButton>
-            </Link>
-          )}
+          <Box display="flex" alignItems="center">
+            <ShareButton url={`${window.location.origin}${canonicalPath}`} title={currentTranslation.title} />
+            {userData?.isAdmin && (
+              <Link to={`${routes.articleUpdate}/${post.slug}`} style={{ textDecoration: 'none' }}>
+                <IconButton>
+                  <Edit color="primary" />
+                </IconButton>
+              </Link>
+            )}
+          </Box>
         </Box>
         <Box className={classes.header}>
           <Typography variant="h2" component="h1" className={classes.title}>
