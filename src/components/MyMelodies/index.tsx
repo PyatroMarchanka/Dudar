@@ -11,6 +11,8 @@ import { routes } from '../../router/routes';
 import { mainColors } from '../../utils/theme';
 import { mediaQueries } from '../../constants/style';
 import { abcToMidi } from '../../utils/midiUtils';
+import { MidiFileError, MidiFileMelody, midiFileToMelody } from '../../utils/midiUtils/midiFileToMelody';
+import { getTranslationKeyByBagpipeType } from '../../interfaces/enumUtils';
 import { getMelodyError, melodiesApi, reviewStatusOf, UserMelody } from '../../api/melodies';
 import { ReviewBadge } from './ReviewBadge';
 
@@ -42,7 +44,7 @@ export const MyMelodies = () => {
   const { t } = useTranslation('translation');
   const history = useHistory();
   const {
-    state: { userData },
+    state: { userData, bagpipeType },
   } = useContext(store);
   const isLoggedIn = !!userData?._id;
 
@@ -54,6 +56,11 @@ export const MyMelodies = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
   const editorRef = useRef<HTMLDivElement>(null);
+
+  const [midiFile, setMidiFile] = useState<{ name: string; melody: MidiFileMelody } | null>(null);
+  const [midiTitle, setMidiTitle] = useState('');
+  const [midiError, setMidiError] = useState<string>();
+  const [isSavingMidi, setIsSavingMidi] = useState(false);
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -153,6 +160,53 @@ export const MyMelodies = () => {
     } catch (error) {
       console.log(error);
       setSaveError(t('melodies.pasteError') || undefined);
+    }
+  };
+
+  const resetMidi = () => {
+    setMidiFile(null);
+    setMidiTitle('');
+    setMidiError(undefined);
+  };
+
+  const onMidiFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Lets the same file be picked again after a fix
+    event.target.value = '';
+    if (!file) return;
+    resetMidi();
+    try {
+      const melody = midiFileToMelody(await file.arrayBuffer(), file.name, bagpipeType);
+      setMidiFile({ name: file.name, melody });
+      setMidiTitle(melody.title);
+    } catch (error: any) {
+      console.log(error);
+      const code = error instanceof MidiFileError ? error.code : 'unreadable';
+      setMidiError(
+        code === 'noBagpipe'
+          ? t('melodies.midiNoBagpipe') || error.message
+          : code === 'tooLarge'
+            ? t('melodies.midiTooLarge') || error.message
+            : `${t('melodies.midiInvalid')}: ${error?.message}`
+      );
+    }
+  };
+
+  const finalMidiTitle = midiTitle.trim().slice(0, MAX_TITLE_LENGTH);
+
+  const onSaveMidi = async () => {
+    if (!midiFile || !finalMidiTitle || isSavingMidi) return;
+    setIsSavingMidi(true);
+    setMidiError(undefined);
+    try {
+      const added = await melodiesApi.addMelody({ title: finalMidiTitle, format: 'roll', roll: midiFile.melody.roll });
+      setMelodies((list) => [added, ...(list ?? [])]);
+      resetMidi();
+    } catch (error) {
+      console.log(error);
+      setMidiError(getMelodyError(error) || t('melodies.saveError') || undefined);
+    } finally {
+      setIsSavingMidi(false);
     }
   };
 
@@ -306,6 +360,50 @@ export const MyMelodies = () => {
               </Actions>
               <Hint>{t('melodies.privacy')}</Hint>
             </Card>
+
+            <Card>
+              <SectionTitle variant="h6">{t('melodies.midiSection')}</SectionTitle>
+              <Hint>{t('melodies.midiHint')}</Hint>
+              <Actions>
+                <MuiButton variant="outlined" component="label">
+                  {t('melodies.midiChoose')}
+                  <input type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onChange={onMidiFile} />
+                </MuiButton>
+                {midiFile && <FileName>{midiFile.name}</FileName>}
+              </Actions>
+              {midiFile && (
+                <>
+                  <Hint>
+                    {t('melodies.midiBagpipes')}:{' '}
+                    {midiFile.melody.bagpipes
+                      .map((type) => t(`dudas.${getTranslationKeyByBagpipeType(type)}`))
+                      .join(', ')}
+                  </Hint>
+                  {midiFile.melody.warnings.map((warning) => (
+                    <Hint key={warning}>{warning}</Hint>
+                  ))}
+                  <TextField
+                    label={t('melodies.nameLabel')}
+                    value={midiTitle}
+                    onChange={(e) => setMidiTitle(e.target.value)}
+                    inputProps={{ maxLength: MAX_TITLE_LENGTH }}
+                    InputLabelProps={{ shrink: true }}
+                    error={!finalMidiTitle}
+                    fullWidth
+                    margin="normal"
+                  />
+                </>
+              )}
+              {midiError && <ErrorText>{midiError}</ErrorText>}
+              {midiFile && (
+                <Actions>
+                  <Button onClick={onSaveMidi} disabled={!finalMidiTitle || isSavingMidi}>
+                    {isSavingMidi ? <CircularProgress size={16} /> : t('melodies.save')}
+                  </Button>
+                  <MuiButton onClick={resetMidi}>{t('melodies.cancelEdit')}</MuiButton>
+                </Actions>
+              )}
+            </Card>
           </>
         )}
       </Content>
@@ -378,6 +476,12 @@ const AbcField = styled(TextField)`
     /* iOS Safari zooms the page into any input under 16px and keeps the zoom on later screens */
     font-size: 16px;
   }
+`;
+
+const FileName = styled.span`
+  font-family: 'Roboto', sans-serif;
+  color: ${mainColors.darkerGray};
+  overflow-wrap: anywhere;
 `;
 
 const Actions = styled.div`

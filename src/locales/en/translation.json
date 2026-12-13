@@ -328,7 +328,14 @@
     "abcSection": "Or paste ABC notation",
     "withdraw": "Take back",
     "withdrawError": "Could not take the melody back",
-    "reviewComment": "Comment from the reviewer"
+    "reviewComment": "Comment from the reviewer",
+    "midiSection": "Or upload a MIDI file",
+    "midiHint": "Pick a .mid file with the tune. It is checked note by note against every bagpipe, saved as notes you can open in the editor, and plays like any other melody.",
+    "midiChoose": "Choose MIDI file",
+    "midiBagpipes": "Can be played on",
+    "midiNoBagpipe": "No bagpipe can play all the notes of this melody",
+    "midiTooLarge": "The file is too large (max 512 KB)",
+    "midiInvalid": "Cannot use this MIDI file"
   },
   "melodyEditor": {
     "back": "Back to My melodies",
