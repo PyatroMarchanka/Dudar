@@ -328,7 +328,14 @@
     "abcSection": "Lub wklej notację ABC",
     "withdraw": "Wycofaj",
     "withdrawError": "Nie udało się wycofać melodii",
-    "reviewComment": "Komentarz recenzenta"
+    "reviewComment": "Komentarz recenzenta",
+    "midiSection": "Albo wgraj plik MIDI",
+    "midiHint": "Wybierz plik .mid z melodią. Każda nuta jest sprawdzana dla wszystkich dud, melodia zapisuje się jako nuty, które można otworzyć w edytorze, i gra jak każda inna.",
+    "midiChoose": "Wybierz plik MIDI",
+    "midiBagpipes": "Można zagrać na",
+    "midiNoBagpipe": "Żadne dudy nie zagrają wszystkich nut tej melodii",
+    "midiTooLarge": "Plik jest za duży (maks. 512 KB)",
+    "midiInvalid": "Nie można użyć tego pliku MIDI"
   },
   "melodyEditor": {
     "back": "Wróć do Moich melodii",
