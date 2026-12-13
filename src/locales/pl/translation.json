@@ -335,7 +335,9 @@
     "midiBagpipes": "Można zagrać na",
     "midiNoBagpipe": "Żadne dudy nie zagrają wszystkich nut tej melodii",
     "midiTooLarge": "Plik jest za duży (maks. 512 KB)",
-    "midiInvalid": "Nie można użyć tego pliku MIDI"
+    "midiInvalid": "Nie można użyć tego pliku MIDI",
+    "midiKey": "Tonacja pliku",
+    "midiKeyHint": "Melodie są zapisywane w A. Wybierz tonację, w której jest zapisany plik, a nuty zostaną przeniesione do A: melodia w G pójdzie o 2 półtony w górę. Potem sprawdzane są wszystkie dudy."
   },
   "melodyEditor": {
     "back": "Wróć do Moich melodii",
