@@ -251,6 +251,15 @@ export const setTimeSignature = (roll: MelodyRoll, timeSignature: TimeSignatures
 
 export const isRollEmpty = (roll: MelodyRoll) => !roll.notes.length;
 
+// Moves every note by `semitones`. Unchanged when a note would leave the MIDI range.
+export const transposeRoll = (roll: MelodyRoll, semitones: number): MelodyRoll => {
+  if (!semitones || roll.notes.some(([pitch]) => pitch + semitones < 0 || pitch + semitones > 127)) return roll;
+  return {
+    ...roll,
+    notes: roll.notes.map(([pitch, start, duration]): RollNote => [pitch + semitones, start, duration]),
+  };
+};
+
 // Loose check for a roll read back from storage or the server
 export const isMelodyRoll = (value: any): value is MelodyRoll =>
   !!value &&

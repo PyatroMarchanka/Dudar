@@ -343,7 +343,10 @@
     "abcOpen": "Write ABC",
     "abcEditing": "Edit ABC melody",
     "midiChooseOther": "Choose another file",
-    "abcFormHint": "Each line after the header is a bar of notes, like the example."
+    "abcFormHint": "Each line after the header is a bar of notes, like the example.",
+    "replaceDraft": "The editor has an unsaved new melody. Replace it with this one?",
+    "openInEditor": "Open in the editor",
+    "fixInEditorHint": "Open the notes in the editor to fix them: move the whole melody up or down, or change the notes no bagpipe has."
   },
   "melodyEditor": {
     "back": "Back to My melodies",
@@ -412,7 +415,16 @@
     "submitted": "Sent for review",
     "submitError": "Could not send the melody for review",
     "statusPending": "Waiting for review",
-    "statusApproved": "In the song list"
+    "statusApproved": "In the song list",
+    "hiddenNotes": "{{count}} notes can't be played on {{bagpipe}} and are hidden. Move the melody up or down, or remove them.",
+    "removeHidden": "Remove them",
+    "confirmRemoveHidden": "Remove {{count}} notes that can't be played?",
+    "transpose": "Transpose",
+    "transposeHint": "Moves every note a semitone (½) or an octave (8va) down or up.",
+    "semitoneDown": "A semitone down",
+    "semitoneUp": "A semitone up",
+    "octaveDown": "An octave down",
+    "octaveUp": "An octave up"
   },
   "review": {
     "status": {
