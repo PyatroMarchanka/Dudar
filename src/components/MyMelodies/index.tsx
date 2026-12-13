@@ -11,7 +11,14 @@ import { routes } from '../../router/routes';
 import { mainColors } from '../../utils/theme';
 import { mediaQueries } from '../../constants/style';
 import { abcToMidi } from '../../utils/midiUtils';
-import { MidiFileError, MidiFileMelody, midiFileToMelody } from '../../utils/midiUtils/midiFileToMelody';
+import {
+  DEFAULT_MIDI_TONIC,
+  MidiFileError,
+  MidiFileMelody,
+  midiFileToMelody,
+} from '../../utils/midiUtils/midiFileToMelody';
+import { pitchClassOf } from '../MusicSheets/mode';
+import { SharpNotes } from '../../interfaces';
 import { getTranslationKeyByBagpipeType } from '../../interfaces/enumUtils';
 import { getMelodyError, melodiesApi, reviewStatusOf, UserMelody } from '../../api/melodies';
 import { ReviewBadge } from './ReviewBadge';
@@ -27,6 +34,9 @@ E2 A2 B2 | c4 d2 | e2 d2 c2 | B6 |
 c2 B2 A2 | G4 F2 | E2 F2 G2 | A6 |]`;
 
 const MAX_TITLE_LENGTH = 200;
+
+// Same list as the melody editor's key picker, starting from A
+const KEY_NOTES: SharpNotes[] = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
 
 type Parsed = { title: string; error?: undefined } | { error: string; title?: undefined };
 
@@ -57,9 +67,10 @@ export const MyMelodies = () => {
   const [saveError, setSaveError] = useState<string>();
   const editorRef = useRef<HTMLDivElement>(null);
 
-  const [midiFile, setMidiFile] = useState<{ name: string; melody: MidiFileMelody } | null>(null);
+  const [midiFile, setMidiFile] = useState<{ name: string; buffer: ArrayBuffer } | null>(null);
+  const [midiTonic, setMidiTonic] = useState(DEFAULT_MIDI_TONIC);
   const [midiTitle, setMidiTitle] = useState('');
-  const [midiError, setMidiError] = useState<string>();
+  const [midiSaveError, setMidiSaveError] = useState<string>();
   const [isSavingMidi, setIsSavingMidi] = useState(false);
 
   useEffect(() => {
@@ -166,8 +177,27 @@ export const MyMelodies = () => {
   const resetMidi = () => {
     setMidiFile(null);
     setMidiTitle('');
-    setMidiError(undefined);
+    setMidiSaveError(undefined);
   };
+
+  // Converted again whenever the key changes: the notes are moved from that key to A and checked for every bagpipe
+  const midiConversion = useMemo((): { melody: MidiFileMelody; error?: undefined } | { error: string; melody?: undefined } | null => {
+    if (!midiFile) return null;
+    try {
+      return { melody: midiFileToMelody(midiFile.buffer, midiFile.name, bagpipeType, midiTonic) };
+    } catch (error: any) {
+      const code = error instanceof MidiFileError ? error.code : 'unreadable';
+      return {
+        error:
+          code === 'noBagpipe'
+            ? t('melodies.midiNoBagpipe') || error.message
+            : code === 'tooLarge'
+              ? t('melodies.midiTooLarge') || error.message
+              : `${t('melodies.midiInvalid')}: ${error?.message}`,
+      };
+    }
+  }, [midiFile, midiTonic, bagpipeType, t]);
+  const midiMelody = midiConversion?.melody;
 
   const onMidiFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -175,36 +205,29 @@ export const MyMelodies = () => {
     event.target.value = '';
     if (!file) return;
     resetMidi();
+    const buffer = await file.arrayBuffer();
+    setMidiFile({ name: file.name, buffer });
     try {
-      const melody = midiFileToMelody(await file.arrayBuffer(), file.name, bagpipeType);
-      setMidiFile({ name: file.name, melody });
-      setMidiTitle(melody.title);
-    } catch (error: any) {
-      console.log(error);
-      const code = error instanceof MidiFileError ? error.code : 'unreadable';
-      setMidiError(
-        code === 'noBagpipe'
-          ? t('melodies.midiNoBagpipe') || error.message
-          : code === 'tooLarge'
-            ? t('melodies.midiTooLarge') || error.message
-            : `${t('melodies.midiInvalid')}: ${error?.message}`
-      );
+      // The title doesn't depend on the key
+      setMidiTitle(midiFileToMelody(buffer, file.name, bagpipeType).title);
+    } catch (error) {
+      setMidiTitle(file.name.replace(/\.(mid|midi)$/i, ''));
     }
   };
 
   const finalMidiTitle = midiTitle.trim().slice(0, MAX_TITLE_LENGTH);
 
   const onSaveMidi = async () => {
-    if (!midiFile || !finalMidiTitle || isSavingMidi) return;
+    if (!midiMelody || !finalMidiTitle || isSavingMidi) return;
     setIsSavingMidi(true);
-    setMidiError(undefined);
+    setMidiSaveError(undefined);
     try {
-      const added = await melodiesApi.addMelody({ title: finalMidiTitle, format: 'roll', roll: midiFile.melody.roll });
+      const added = await melodiesApi.addMelody({ title: finalMidiTitle, format: 'roll', roll: midiMelody.roll });
       setMelodies((list) => [added, ...(list ?? [])]);
       resetMidi();
     } catch (error) {
       console.log(error);
-      setMidiError(getMelodyError(error) || t('melodies.saveError') || undefined);
+      setMidiSaveError(getMelodyError(error) || t('melodies.saveError') || undefined);
     } finally {
       setIsSavingMidi(false);
     }
@@ -373,15 +396,30 @@ export const MyMelodies = () => {
               </Actions>
               {midiFile && (
                 <>
-                  <Hint>
-                    {t('melodies.midiBagpipes')}:{' '}
-                    {midiFile.melody.bagpipes
-                      .map((type) => t(`dudas.${getTranslationKeyByBagpipeType(type)}`))
-                      .join(', ')}
-                  </Hint>
-                  {midiFile.melody.warnings.map((warning) => (
-                    <Hint key={warning}>{warning}</Hint>
-                  ))}
+                  <KeyField>
+                    <label htmlFor="midi-key">{t('melodies.midiKey')}</label>
+                    <select id="midi-key" value={midiTonic} onChange={(e) => setMidiTonic(Number(e.target.value))}>
+                      {KEY_NOTES.map((note) => (
+                        <option key={note} value={pitchClassOf(note)}>
+                          {note}
+                        </option>
+                      ))}
+                    </select>
+                  </KeyField>
+                  <Hint>{t('melodies.midiKeyHint')}</Hint>
+                  {midiMelody && (
+                    <>
+                      <Hint>
+                        {t('melodies.midiBagpipes')}:{' '}
+                        {midiMelody.bagpipes
+                          .map((type) => t(`dudas.${getTranslationKeyByBagpipeType(type)}`))
+                          .join(', ')}
+                      </Hint>
+                      {midiMelody.warnings.map((warning) => (
+                        <Hint key={warning}>{warning}</Hint>
+                      ))}
+                    </>
+                  )}
                   <TextField
                     label={t('melodies.nameLabel')}
                     value={midiTitle}
@@ -394,10 +432,12 @@ export const MyMelodies = () => {
                   />
                 </>
               )}
-              {midiError && <ErrorText>{midiError}</ErrorText>}
+              {(midiConversion?.error || midiSaveError) && (
+                <ErrorText>{midiConversion?.error || midiSaveError}</ErrorText>
+              )}
               {midiFile && (
                 <Actions>
-                  <Button onClick={onSaveMidi} disabled={!finalMidiTitle || isSavingMidi}>
+                  <Button onClick={onSaveMidi} disabled={!midiMelody || !finalMidiTitle || isSavingMidi}>
                     {isSavingMidi ? <CircularProgress size={16} /> : t('melodies.save')}
                   </Button>
                   <MuiButton onClick={resetMidi}>{t('melodies.cancelEdit')}</MuiButton>
@@ -475,6 +515,21 @@ const AbcField = styled(TextField)`
     font-family: 'Roboto Mono', Menlo, Consolas, monospace;
     /* iOS Safari zooms the page into any input under 16px and keeps the zoom on later screens */
     font-size: 16px;
+  }
+`;
+
+const KeyField = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  font-family: 'Roboto', sans-serif;
+  color: ${mainColors.darkerGray};
+
+  select {
+    /* iOS Safari zooms into inputs under 16px */
+    font-size: 16px;
+    padding: 0.25rem 0.5rem;
   }
 `;
 

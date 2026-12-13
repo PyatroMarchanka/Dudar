@@ -2,7 +2,7 @@ import { Midi } from '@tonejs/midi';
 import { TimeSignatures } from '../../dataset/songs/interfaces';
 import { BagpipeTypes } from '../../interfaces';
 import { findBagpipesForMelody } from './catalogMelody';
-import { MelodyRoll, ROLL_TIME_SIGNATURES } from './melodyRoll';
+import { BAGPIPE_TONIC, keyToTranspose, MelodyRoll, ROLL_TIME_SIGNATURES } from './melodyRoll';
 import { midiToRoll } from './midiToRoll';
 
 // A melody file is a few KB; this only stops someone loading a huge file into the page
@@ -41,13 +41,20 @@ const timeSignatureOf = (midi: Midi): TimeSignatures => {
   return value && ROLL_TIME_SIGNATURES.includes(value) ? value : '4/4';
 };
 
+// Pitch class (0 = C) of the key a file is said to be in. Defaults to A, the key melodies are stored in.
+export const DEFAULT_MIDI_TONIC = BAGPIPE_TONIC;
+
 // Turns an uploaded .mid file into a piano-roll melody, the format the melody
 // editor saves, so it plays, edits and goes through review like a drawn melody.
+// `tonic` is the key the user says the file is in: the notes are moved to A
+// (by the shorter way, e.g. G goes 2 semitones up) before the bagpipes are
+// checked, and the key is kept as the roll's tonic, as the editor does.
 // Throws a MidiFileError when the file can't be read or no bagpipe can play it.
 export const midiFileToMelody = (
   buffer: ArrayBuffer,
   fileName: string,
-  preferredBagpipe: BagpipeTypes
+  preferredBagpipe: BagpipeTypes,
+  tonic: number = DEFAULT_MIDI_TONIC
 ): MidiFileMelody => {
   if (buffer.byteLength > MAX_MIDI_FILE_BYTES) {
     throw new MidiFileError('tooLarge', `The file is too large (max ${MAX_MIDI_FILE_BYTES / 1024} KB)`);
@@ -62,7 +69,11 @@ export const midiFileToMelody = (
 
   let converted: ReturnType<typeof midiToRoll>;
   try {
-    converted = midiToRoll(buffer, { bagpipeType: preferredBagpipe, timeSignature: timeSignatureOf(midi) });
+    converted = midiToRoll(buffer, {
+      bagpipeType: preferredBagpipe,
+      timeSignature: timeSignatureOf(midi),
+      keyTranspose: keyToTranspose(tonic),
+    });
   } catch (error: any) {
     throw new MidiFileError('unreadable', error?.message || 'This is not a MIDI file');
   }

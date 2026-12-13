@@ -90,4 +90,23 @@ describe('midiFileToMelody', () => {
       'unreadable'
     );
   });
+
+  it('moves a melody in G up to A and keeps G as its key', () => {
+    // G major scale from G4
+    const result = midiFileToMelody(makeMidi([67, 69, 71, 72, 74]), 'g.mid', BagpipeTypes.BelarusianTraditionalDuda, 7);
+    expect(result.roll.notes.map(([pitch]) => pitch)).toEqual([69, 71, 73, 74, 76]);
+    expect(result.roll.tonic).toBe(7);
+  });
+
+  it('moves a melody in D down to A', () => {
+    const result = midiFileToMelody(makeMidi([74, 76, 78]), 'd.mid', BagpipeTypes.BelarusianTraditionalDuda, 2);
+    expect(result.roll.notes.map(([pitch]) => pitch)).toEqual([69, 71, 73]);
+    expect(result.roll.tonic).toBe(2);
+  });
+
+  it('keeps a melody in A as it is', () => {
+    const result = midiFileToMelody(makeMidi([69, 71]), 'a.mid', BagpipeTypes.BelarusianTraditionalDuda, 9);
+    expect(result.roll.notes.map(([pitch]) => pitch)).toEqual([69, 71]);
+    expect(result.roll.tonic).toBe(9);
+  });
 });

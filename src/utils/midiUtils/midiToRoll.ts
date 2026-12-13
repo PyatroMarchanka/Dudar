@@ -4,6 +4,7 @@ import { BagpipeTypes } from '../../interfaces';
 import { fixMidiDataOctaves } from './fixMidiDataOctaves';
 import {
   getBarTicks,
+  transposeToKey,
   MAX_ROLL_BARS,
   MAX_ROLL_BPM,
   MAX_ROLL_NOTES,
@@ -20,6 +21,10 @@ export interface MidiToRollOptions {
   timeSignature: TimeSignatures;
   // Real quarter notes per minute. The song's originalTempo is double this.
   bpm?: number;
+  // Semitones from A to the key the file is written in (keyToTranspose). The
+  // notes are moved by the opposite, so the melody is stored in A like every
+  // other melody, and the key is kept as the roll's tonic.
+  keyTranspose?: number;
 }
 
 export interface MidiToRollResult {
@@ -37,7 +42,7 @@ const DEFAULT_BPM = 100;
 // a roll.
 export const midiToRoll = (
   buffer: ArrayBuffer,
-  { bagpipeType, timeSignature, bpm }: MidiToRollOptions
+  { bagpipeType, timeSignature, bpm, keyTranspose }: MidiToRollOptions
 ): MidiToRollResult => {
   if (!ROLL_TIME_SIGNATURES.includes(timeSignature)) {
     throw new Error(`The editor doesn't support ${timeSignature} yet`);
@@ -55,6 +60,12 @@ export const midiToRoll = (
   }
   if (midi.header.tempos.length > 1) {
     warnings.push('The file changes tempo: the editor has one tempo for the whole melody.');
+  }
+
+  if (keyTranspose) {
+    tracksWithNotes[0].notes.forEach((note) => {
+      note.midi -= keyTranspose;
+    });
   }
 
   // Same shift the player applies on load
@@ -98,7 +109,16 @@ export const midiToRoll = (
   const finalBpm = Math.min(MAX_ROLL_BPM, Math.max(MIN_ROLL_BPM, Math.round(rawBpm)));
 
   return {
-    roll: { version: 1, bagpipeType, timeSignature, bpm: finalBpm, ppq: ROLL_PPQ, bars, notes: rollNotes },
+    roll: {
+      version: 1,
+      bagpipeType,
+      timeSignature,
+      bpm: finalBpm,
+      ppq: ROLL_PPQ,
+      bars,
+      notes: rollNotes,
+      ...(keyTranspose !== undefined && { tonic: transposeToKey(keyTranspose) }),
+    },
     warnings,
   };
 };

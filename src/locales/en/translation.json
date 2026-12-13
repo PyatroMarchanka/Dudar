@@ -335,7 +335,9 @@
     "midiBagpipes": "Can be played on",
     "midiNoBagpipe": "No bagpipe can play all the notes of this melody",
     "midiTooLarge": "The file is too large (max 512 KB)",
-    "midiInvalid": "Cannot use this MIDI file"
+    "midiInvalid": "Cannot use this MIDI file",
+    "midiKey": "Key of the file",
+    "midiKeyHint": "Melodies are stored in A. Choose the key the file is written in, and its notes are moved to A: a tune in G goes 2 semitones up. Then each bagpipe is checked."
   },
   "melodyEditor": {
     "back": "Back to My melodies",
