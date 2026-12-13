@@ -16,11 +16,15 @@ import { mainColors } from '../../utils/theme';
 import { mediaQueries } from '../../constants/style';
 import { abcToMidi } from '../../utils/midiUtils';
 import {
+  abcToMelody,
   DEFAULT_MIDI_TONIC,
   MidiFileError,
   MidiFileMelody,
   midiFileToMelody,
 } from '../../utils/midiUtils/midiFileToMelody';
+import { findBagpipesForMelody } from '../../utils/midiUtils/catalogMelody';
+import { MelodyRoll } from '../../utils/midiUtils/melodyRoll';
+import { loadDraft, NEW_DRAFT_KEY, saveDraft } from '../MelodyEditor/draft';
 import { pitchClassOf } from '../MusicSheets/mode';
 import { SharpNotes } from '../../interfaces';
 import { getTranslationKeyByBagpipeType } from '../../interfaces/enumUtils';
@@ -200,15 +204,39 @@ export const MyMelodies = () => {
       const code = error instanceof MidiFileError ? error.code : 'unreadable';
       return {
         error:
-          code === 'noBagpipe'
-            ? t('melodies.midiNoBagpipe') || error.message
-            : code === 'tooLarge'
-              ? t('melodies.midiTooLarge') || error.message
-              : `${t('melodies.midiInvalid')}: ${error?.message}`,
+          code === 'tooLarge'
+            ? t('melodies.midiTooLarge') || error.message
+            : `${t('melodies.midiInvalid')}: ${error?.message}`,
       };
     }
   }, [midiFile, midiTonic, bagpipeType, t]);
   const midiMelody = midiConversion?.melody;
+  const midiUnplayable = !!midiMelody && !midiMelody.bagpipes.length;
+
+  // The same check for ABC, as each bagpipe would play it
+  const abcUnplayable = useMemo(
+    () => !!parsed?.title && !findBagpipesForMelody({ format: 'abc', abc }, parsed.title).length,
+    [abc, parsed]
+  );
+
+  // A melody no bagpipe can play opens in the editor as notes, to be fixed there
+  // (moved up or down, or notes changed). It goes in as the editor's unsaved new melody.
+  const openInEditor = (melodyTitle: string, roll: MelodyRoll) => {
+    const existing = loadDraft(NEW_DRAFT_KEY);
+    if (existing?.roll.notes.length && !window.confirm(t('melodies.replaceDraft') ?? '')) return;
+    saveDraft(NEW_DRAFT_KEY, { title: melodyTitle.trim().slice(0, MAX_TITLE_LENGTH), roll });
+    history.push(routes.melodyEditor);
+  };
+
+  const onAbcToEditor = () => {
+    if (!parsed?.title) return;
+    try {
+      openInEditor(finalTitle, abcToMelody(abc, bagpipeType).roll);
+    } catch (error) {
+      console.log(error);
+      setSaveError(t('melodies.saveError') || undefined);
+    }
+  };
 
   const onMidiFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -376,7 +404,7 @@ export const MyMelodies = () => {
                       </select>
                     </KeyField>
                     <Hint>{t('melodies.midiKeyHint')}</Hint>
-                    {midiMelody && (
+                    {midiMelody && !midiUnplayable && (
                       <>
                         <Hint>
                           {t('melodies.midiBagpipes')}:{' '}
@@ -404,9 +432,23 @@ export const MyMelodies = () => {
                 {(midiConversion?.error || midiSaveError) && (
                   <ErrorText>{midiConversion?.error || midiSaveError}</ErrorText>
                 )}
+                {midiUnplayable && (
+                  <FixBox>
+                    <ErrorText>{t('melodies.midiNoBagpipe')}</ErrorText>
+                    <Hint>{t('melodies.fixInEditorHint')}</Hint>
+                    <Actions>
+                      <Button onClick={() => openInEditor(finalMidiTitle || midiMelody!.title, midiMelody!.roll)}>
+                        {t('melodies.openInEditor')}
+                      </Button>
+                    </Actions>
+                  </FixBox>
+                )}
                 {midiFile && (
                   <Actions>
-                    <Button onClick={onSaveMidi} disabled={!midiMelody || !finalMidiTitle || isSavingMidi}>
+                    <Button
+                      onClick={onSaveMidi}
+                      disabled={!midiMelody || midiUnplayable || !finalMidiTitle || isSavingMidi}
+                    >
                       {isSavingMidi ? <CircularProgress size={16} /> : t('melodies.save')}
                     </Button>
                     <MuiButton onClick={closeForm}>{t('melodies.cancelEdit')}</MuiButton>
@@ -448,10 +490,22 @@ export const MyMelodies = () => {
                     parsed?.error
                       ? `${t('melodies.invalid')}: ${parsed.error}`
                       : parsed?.title
-                        ? t('melodies.valid')
+                        ? abcUnplayable
+                          ? t('melodies.midiNoBagpipe')
+                          : t('melodies.valid')
                         : t('melodies.empty')
                   }
                 />
+                {abcUnplayable && (
+                  <FixBox>
+                    <Hint>{t('melodies.fixInEditorHint')}</Hint>
+                    <Actions>
+                      <MuiButton variant="outlined" onClick={onAbcToEditor}>
+                        {t('melodies.openInEditor')}
+                      </MuiButton>
+                    </Actions>
+                  </FixBox>
+                )}
                 {saveError && <ErrorText>{saveError}</ErrorText>}
                 <Actions>
                   <Button onClick={onSave} disabled={!canSave}>
@@ -698,6 +752,13 @@ const AbcField = styled(TextField)`
     /* iOS Safari zooms the page into any input under 16px and keeps the zoom on later screens */
     font-size: 16px;
   }
+`;
+
+const FixBox = styled.div`
+  margin-top: 1rem;
+  padding: 0.25rem 1rem 1rem;
+  border-radius: 8px;
+  background: ${mainColors.lightestGrey};
 `;
 
 const KeyField = styled.div`

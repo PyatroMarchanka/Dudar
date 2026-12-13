@@ -40,7 +40,7 @@ export const melodySongToMidi = async (song: Song, instrument: AbcInstrument) =>
   throw new Error('The song has no notes');
 };
 
-const notesOfBagpipe = (bagpipeType: BagpipeTypes) =>
+export const notesOfBagpipe = (bagpipeType: BagpipeTypes) =>
   Object.keys(notesMaps[bagpipeType] ?? {}).map((note) => convertNoteToMidiPitch(note as SharpNotesEnum));
 
 // The bagpipes that can play a melody, checked note by note with

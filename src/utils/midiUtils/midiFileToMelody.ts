@@ -1,14 +1,15 @@
 import { Midi } from '@tonejs/midi';
 import { TimeSignatures } from '../../dataset/songs/interfaces';
 import { BagpipeTypes } from '../../interfaces';
-import { findBagpipesForMelody } from './catalogMelody';
-import { BAGPIPE_TONIC, keyToTranspose, MelodyRoll, ROLL_TIME_SIGNATURES } from './melodyRoll';
+import { findBagpipesForMelody, notesOfBagpipe } from './catalogMelody';
+import { BAGPIPE_TONIC, keyToTranspose, MelodyRoll, ROLL_TIME_SIGNATURES, transposeRoll } from './melodyRoll';
 import { midiToRoll } from './midiToRoll';
+import { abcToMidi } from './abcToMidi';
 
 // A melody file is a few KB; this only stops someone loading a huge file into the page
 export const MAX_MIDI_FILE_BYTES = 512 * 1024;
 
-export type MidiFileErrorCode = 'tooLarge' | 'unreadable' | 'noBagpipe';
+export type MidiFileErrorCode = 'tooLarge' | 'unreadable';
 
 export class MidiFileError extends Error {
   constructor(
@@ -23,7 +24,8 @@ export interface MidiFileMelody {
   roll: MelodyRoll;
   // The track or file name, for the title field
   title: string;
-  // Every bagpipe that can play all the notes, checked like an admin does before approving
+  // Every bagpipe that can play all the notes, checked like an admin does before
+  // approving. Empty when none can: the melody can still be fixed in the editor.
   bagpipes: BagpipeTypes[];
   // Things the conversion could not keep (extra tracks, tempo changes, ...)
   warnings: string[];
@@ -79,12 +81,53 @@ export const midiFileToMelody = (
   }
 
   const title = titleOf(midi, fileName);
-  const bagpipes = findBagpipesForMelody({ format: 'roll', roll: converted.roll }, title);
-  if (!bagpipes.length) {
-    throw new MidiFileError('noBagpipe', 'No bagpipe can play all the notes of this melody');
-  }
+  const { roll, bagpipes } = fitOctave(converted.roll, title, preferredBagpipe);
 
-  // Written on the user's own bagpipe when it can play the tune, otherwise on the first one that can
-  const bagpipeType = bagpipes.includes(preferredBagpipe) ? preferredBagpipe : bagpipes[0];
-  return { roll: { ...converted.roll, bagpipeType }, title, bagpipes, warnings: converted.warnings };
+  // Written on the user's own bagpipe when it can play the tune (or none can), otherwise on the first one that can
+  const bagpipeType = !bagpipes.length || bagpipes.includes(preferredBagpipe) ? preferredBagpipe : bagpipes[0];
+  return { roll: { ...roll, bagpipeType }, title, bagpipes, warnings: converted.warnings };
+};
+
+// Whole-octave moves tried, nearest first
+const OCTAVE_SHIFTS = [0, 12, -12, 24, -24, 36, -36];
+
+// The file's octave says little: the player only moves its lowest octave to 4,
+// counted from C, so a tune from C5 up lands on C4, below every bagpipe. Tries
+// the melody an octave or more up and down and keeps the nearest octave that
+// the most bagpipes can play. When none can, the octave where most notes fit
+// the user's bagpipe, so the editor shows as much of it as it can.
+export const fitOctave = (roll: MelodyRoll, title: string, preferredBagpipe: BagpipeTypes) => {
+  const preferredNotes = new Set(notesOfBagpipe(preferredBagpipe));
+  let best: { roll: MelodyRoll; bagpipes: BagpipeTypes[]; fitting: number } | undefined;
+  for (const shift of OCTAVE_SHIFTS) {
+    const shifted = transposeRoll(roll, shift);
+    if (shift && shifted === roll) continue;
+    const bagpipes = findBagpipesForMelody({ format: 'roll', roll: shifted }, title);
+    const fitting = shifted.notes.filter(([pitch]) => preferredNotes.has(pitch)).length;
+    if (
+      !best ||
+      bagpipes.length > best.bagpipes.length ||
+      (!bagpipes.length && !best.bagpipes.length && fitting > best.fitting)
+    ) {
+      best = { roll: shifted, bagpipes, fitting };
+    }
+  }
+  return best!;
+};
+
+// An ABC melody as editable notes, for the editor when no bagpipe can play it
+// as written. Played on the user's bagpipe like the player does (rearranged onto
+// its fingering), then moved to the octave that fits best.
+export const abcToMelody = (abc: string, preferredBagpipe: BagpipeTypes): MidiFileMelody => {
+  const { buffer, song } = abcToMidi(abc, {
+    instrument: { transpose: 0, playableNotes: notesOfBagpipe(preferredBagpipe) },
+  });
+  const timeSignature = ROLL_TIME_SIGNATURES.includes(song.timeSignature) ? song.timeSignature : '4/4';
+  const converted = midiToRoll(buffer, {
+    bagpipeType: preferredBagpipe,
+    timeSignature,
+    bpm: song.originalTempo ? Math.round(Number(song.originalTempo) / 2) : undefined,
+  });
+  const { roll, bagpipes } = fitOctave(converted.roll, song.name, preferredBagpipe);
+  return { roll: { ...roll, bagpipeType: preferredBagpipe }, title: song.name, bagpipes, warnings: converted.warnings };
 };

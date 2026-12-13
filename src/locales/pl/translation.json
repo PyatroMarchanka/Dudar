@@ -343,7 +343,10 @@
     "abcOpen": "Napisz ABC",
     "abcEditing": "Edytuj melodię ABC",
     "midiChooseOther": "Wybierz inny plik",
-    "abcFormHint": "Każda linia po nagłówku to takty nut, jak w przykładzie."
+    "abcFormHint": "Każda linia po nagłówku to takty nut, jak w przykładzie.",
+    "replaceDraft": "W edytorze jest niezapisana nowa melodia. Zastąpić ją tą?",
+    "openInEditor": "Otwórz w edytorze",
+    "fixInEditorHint": "Otwórz nuty w edytorze, żeby je poprawić: przesuń całą melodię w górę lub w dół albo zmień nuty, których nie mają żadne dudy."
   },
   "melodyEditor": {
     "back": "Wróć do Moich melodii",
@@ -412,7 +415,16 @@
     "submitted": "Wysłano do sprawdzenia",
     "submitError": "Nie udało się wysłać melodii do sprawdzenia",
     "statusPending": "Czeka na sprawdzenie",
-    "statusApproved": "Na liście utworów"
+    "statusApproved": "Na liście utworów",
+    "hiddenNotes": "{{count}} nut nie da się zagrać na {{bagpipe}} i są ukryte. Przesuń melodię w górę lub w dół albo je usuń.",
+    "removeHidden": "Usuń je",
+    "confirmRemoveHidden": "Usunąć {{count}} nut, których nie da się zagrać?",
+    "transpose": "Transpozycja",
+    "transposeHint": "Przesuwa wszystkie nuty o półton (½) lub oktawę (8va) w dół lub w górę.",
+    "semitoneDown": "O półton w dół",
+    "semitoneUp": "O półton w górę",
+    "octaveDown": "O oktawę w dół",
+    "octaveUp": "O oktawę w górę"
   },
   "review": {
     "status": {
