@@ -2,7 +2,11 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { Link, useHistory } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Button as MuiButton, CircularProgress, TextField, Typography } from '@material-ui/core';
+import { Button as MuiButton, CircularProgress, IconButton, TextField, Typography } from '@material-ui/core';
+import CreateIcon from '@material-ui/icons/Create';
+import MusicNoteIcon from '@material-ui/icons/MusicNote';
+import TextFieldsIcon from '@material-ui/icons/TextFields';
+import CloseIcon from '@material-ui/icons/Close';
 import { Navbar } from '../global/Navbar';
 import { ShareButton } from '../ShareButton';
 import { Button } from '../global/Button';
@@ -34,6 +38,7 @@ E2 A2 B2 | c4 d2 | e2 d2 c2 | B6 |
 c2 B2 A2 | G4 F2 | E2 F2 G2 | A6 |]`;
 
 const MAX_TITLE_LENGTH = 200;
+const MIDI_ACCEPT = '.mid,.midi,audio/midi,audio/x-midi';
 
 // Same list as the melody editor's key picker, starting from A
 const KEY_NOTES: SharpNotes[] = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
@@ -65,7 +70,9 @@ export const MyMelodies = () => {
   const [abc, setAbc] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
-  const editorRef = useRef<HTMLDivElement>(null);
+  // The add form open under the options
+  const [mode, setMode] = useState<'abc' | 'midi' | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const [midiFile, setMidiFile] = useState<{ name: string; buffer: ArrayBuffer } | null>(null);
   const [midiTonic, setMidiTonic] = useState(DEFAULT_MIDI_TONIC);
@@ -108,7 +115,7 @@ export const MyMelodies = () => {
         const added = await melodiesApi.addMelody(input);
         setMelodies((list) => [added, ...(list ?? [])]);
       }
-      resetForm();
+      closeForm();
     } catch (error) {
       console.log(error);
       setSaveError(getMelodyError(error) || t('melodies.saveError') || undefined);
@@ -122,7 +129,8 @@ export const MyMelodies = () => {
     setTitle(melody.title);
     setAbc(melody.abc ?? '');
     setSaveError(undefined);
-    editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    resetMidi();
+    setMode('abc');
   };
 
   const onDelete = async (melody: UserMelody) => {
@@ -130,7 +138,7 @@ export const MyMelodies = () => {
     try {
       await melodiesApi.removeMelody(melody.id);
       setMelodies((list) => (list ?? []).filter((item) => item.id !== melody.id));
-      if (editingId === melody.id) resetForm();
+      if (editingId === melody.id) closeForm();
     } catch (error) {
       console.log(error);
       window.alert(t('melodies.deleteError') ?? '');
@@ -181,7 +189,10 @@ export const MyMelodies = () => {
   };
 
   // Converted again whenever the key changes: the notes are moved from that key to A and checked for every bagpipe
-  const midiConversion = useMemo((): { melody: MidiFileMelody; error?: undefined } | { error: string; melody?: undefined } | null => {
+  const midiConversion = useMemo(():
+    | { melody: MidiFileMelody; error?: undefined }
+    | { error: string; melody?: undefined }
+    | null => {
     if (!midiFile) return null;
     try {
       return { melody: midiFileToMelody(midiFile.buffer, midiFile.name, bagpipeType, midiTonic) };
@@ -205,6 +216,8 @@ export const MyMelodies = () => {
     event.target.value = '';
     if (!file) return;
     resetMidi();
+    resetForm();
+    setMode('midi');
     const buffer = await file.arrayBuffer();
     setMidiFile({ name: file.name, buffer });
     try {
@@ -224,7 +237,7 @@ export const MyMelodies = () => {
     try {
       const added = await melodiesApi.addMelody({ title: finalMidiTitle, format: 'roll', roll: midiMelody.roll });
       setMelodies((list) => [added, ...(list ?? [])]);
-      resetMidi();
+      closeForm();
     } catch (error) {
       console.log(error);
       setMidiSaveError(getMelodyError(error) || t('melodies.saveError') || undefined);
@@ -232,6 +245,25 @@ export const MyMelodies = () => {
       setIsSavingMidi(false);
     }
   };
+
+  const openForm = (next: 'abc' | 'midi') => {
+    if (next !== mode) {
+      resetForm();
+      resetMidi();
+    }
+    setMode(next);
+  };
+
+  const closeForm = () => {
+    resetForm();
+    resetMidi();
+    setMode(null);
+  };
+
+  // Bring the form into view when it opens, and when an ABC melody is opened for editing from the list
+  useEffect(() => {
+    if (mode) formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [mode, editingId]);
 
   const onTry = () => {
     if (parsed?.title) {
@@ -247,26 +279,213 @@ export const MyMelodies = () => {
       <Content>
         <Title variant="h4">{t('melodies.title')}</Title>
         <Subtitle>{t('melodies.createSubtitle')}</Subtitle>
-        <CreateCard>
-          <Button type="big" onClick={() => history.push(routes.melodyEditor)}>
-            {t('melodies.create')}
-          </Button>
-          <Hint>{t('melodies.createHint')}</Hint>
-        </CreateCard>
+        <SectionTitle variant="h5">{t('melodies.addTitle')}</SectionTitle>
+        <Options>
+          <Option>
+            <OptionIcon>
+              <CreateIcon />
+            </OptionIcon>
+            <OptionTitle>{t('melodies.optionEditor')}</OptionTitle>
+            <OptionText>{t('melodies.createHint')}</OptionText>
+            <OptionAction>
+              <MuiButton
+                variant="contained"
+                color="primary"
+                disableElevation
+                onClick={() => history.push(routes.melodyEditor)}
+              >
+                {t('melodies.create')}
+              </MuiButton>
+            </OptionAction>
+          </Option>
+          <Option $active={mode === 'midi'}>
+            <OptionIcon>
+              <MusicNoteIcon />
+            </OptionIcon>
+            <OptionTitle>{t('melodies.midiSection')}</OptionTitle>
+            <OptionText>{t('melodies.midiHint')}</OptionText>
+            <OptionAction>
+              {isLoggedIn ? (
+                <MuiButton variant="outlined" component="label">
+                  {t('melodies.midiChoose')}
+                  <input type="file" accept={MIDI_ACCEPT} hidden onChange={onMidiFile} />
+                </MuiButton>
+              ) : (
+                <MuiButton variant="outlined" onClick={() => openForm('midi')}>
+                  {t('melodies.midiChoose')}
+                </MuiButton>
+              )}
+            </OptionAction>
+          </Option>
+          <Option $active={mode === 'abc'}>
+            <OptionIcon>
+              <TextFieldsIcon />
+            </OptionIcon>
+            <OptionTitle>{t('melodies.abcSection')}</OptionTitle>
+            <OptionText>{t('melodies.subtitle')}</OptionText>
+            <OptionAction>
+              <MuiButton variant="outlined" onClick={() => openForm('abc')}>
+                {t('melodies.abcOpen')}
+              </MuiButton>
+            </OptionAction>
+          </Option>
+        </Options>
 
-        {!isLoggedIn ? (
-          <Card>
-            <Typography>{t('melodies.loginRequired')}</Typography>
-            <Actions>
-              <Button type="big" onClick={() => history.push(routes.login)}>
-                {t('login.login')}
-              </Button>
-            </Actions>
-          </Card>
-        ) : (
-          <>
+        {mode && (
+          <FormCard ref={formRef}>
+            <FormHeader>
+              <SectionTitle variant="h6">
+                {mode === 'midi'
+                  ? t('melodies.midiSection')
+                  : editingId
+                    ? t('melodies.abcEditing')
+                    : t('melodies.abcSection')}
+              </SectionTitle>
+              <IconButton size="small" aria-label={t('melodies.cancelEdit') ?? ''} onClick={closeForm}>
+                <CloseIcon />
+              </IconButton>
+            </FormHeader>
+            {!isLoggedIn ? (
+              <>
+                <Typography>{t('melodies.loginRequired')}</Typography>
+                <Actions>
+                  <Button type="big" onClick={() => history.push(routes.login)}>
+                    {t('login.login')}
+                  </Button>
+                </Actions>
+              </>
+            ) : mode === 'midi' ? (
+              <>
+                <Actions>
+                  <MuiButton variant="outlined" component="label">
+                    {t(midiFile ? 'melodies.midiChooseOther' : 'melodies.midiChoose')}
+                    <input type="file" accept={MIDI_ACCEPT} hidden onChange={onMidiFile} />
+                  </MuiButton>
+                  {midiFile && <FileName>{midiFile.name}</FileName>}
+                </Actions>
+                {midiFile && (
+                  <>
+                    <KeyField>
+                      <label htmlFor="midi-key">{t('melodies.midiKey')}</label>
+                      <select id="midi-key" value={midiTonic} onChange={(e) => setMidiTonic(Number(e.target.value))}>
+                        {KEY_NOTES.map((note) => (
+                          <option key={note} value={pitchClassOf(note)}>
+                            {note}
+                          </option>
+                        ))}
+                      </select>
+                    </KeyField>
+                    <Hint>{t('melodies.midiKeyHint')}</Hint>
+                    {midiMelody && (
+                      <>
+                        <Hint>
+                          {t('melodies.midiBagpipes')}:{' '}
+                          {midiMelody.bagpipes
+                            .map((type) => t(`dudas.${getTranslationKeyByBagpipeType(type)}`))
+                            .join(', ')}
+                        </Hint>
+                        {midiMelody.warnings.map((warning) => (
+                          <Hint key={warning}>{warning}</Hint>
+                        ))}
+                      </>
+                    )}
+                    <TextField
+                      label={t('melodies.nameLabel')}
+                      value={midiTitle}
+                      onChange={(e) => setMidiTitle(e.target.value)}
+                      inputProps={{ maxLength: MAX_TITLE_LENGTH }}
+                      InputLabelProps={{ shrink: true }}
+                      error={!finalMidiTitle}
+                      fullWidth
+                      margin="normal"
+                    />
+                  </>
+                )}
+                {(midiConversion?.error || midiSaveError) && (
+                  <ErrorText>{midiConversion?.error || midiSaveError}</ErrorText>
+                )}
+                {midiFile && (
+                  <Actions>
+                    <Button onClick={onSaveMidi} disabled={!midiMelody || !finalMidiTitle || isSavingMidi}>
+                      {isSavingMidi ? <CircularProgress size={16} /> : t('melodies.save')}
+                    </Button>
+                    <MuiButton onClick={closeForm}>{t('melodies.cancelEdit')}</MuiButton>
+                  </Actions>
+                )}
+              </>
+            ) : (
+              <>
+                <Hint>
+                  {t('melodies.abcFormHint')}{' '}
+                  <a href="https://abcnotation.com/learn" target="_blank" rel="noreferrer">
+                    {t('melodies.learnAbc')}
+                  </a>
+                </Hint>
+                <TextField
+                  label={t('melodies.nameLabel')}
+                  value={title}
+                  placeholder={parsed?.title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  inputProps={{ maxLength: MAX_TITLE_LENGTH }}
+                  InputLabelProps={{ shrink: true }}
+                  fullWidth
+                  margin="normal"
+                />
+                <AbcField
+                  label={t('melodies.abcLabel')}
+                  value={abc}
+                  onChange={(e) => setAbc(e.target.value)}
+                  placeholder={EXAMPLE_ABC}
+                  multiline
+                  minRows={10}
+                  maxRows={24}
+                  fullWidth
+                  margin="normal"
+                  variant="outlined"
+                  InputLabelProps={{ shrink: true }}
+                  error={!!parsed?.error}
+                  helperText={
+                    parsed?.error
+                      ? `${t('melodies.invalid')}: ${parsed.error}`
+                      : parsed?.title
+                        ? t('melodies.valid')
+                        : t('melodies.empty')
+                  }
+                />
+                {saveError && <ErrorText>{saveError}</ErrorText>}
+                <Actions>
+                  <Button onClick={onSave} disabled={!canSave}>
+                    {isSaving ? <CircularProgress size={16} /> : editingId ? t('melodies.update') : t('melodies.save')}
+                  </Button>
+                  {!!navigator.clipboard?.readText && (
+                    <MuiButton variant="outlined" onClick={onPaste}>
+                      {t('melodies.paste')}
+                    </MuiButton>
+                  )}
+                  <MuiButton variant="outlined" onClick={onTry} disabled={!parsed?.title}>
+                    {t('melodies.tryIt')}
+                  </MuiButton>
+                  {!abc && !editingId && (
+                    <MuiButton onClick={() => setAbc(EXAMPLE_ABC)}>{t('melodies.example')}</MuiButton>
+                  )}
+                  <MuiButton onClick={closeForm}>{t('melodies.cancelEdit')}</MuiButton>
+                </Actions>
+              </>
+            )}
+          </FormCard>
+        )}
+
+        <SavedSection>
+          <SectionTitle variant="h5">{t('melodies.saved')}</SectionTitle>
+          {!isLoggedIn ? (
             <>
-              <SectionTitle variant="h5">{t('melodies.saved')}</SectionTitle>
+              <Typography>{t('melodies.loginRequired')}</Typography>
+              <Actions>
+                <Button onClick={() => history.push(routes.login)}>{t('login.login')}</Button>
+              </Actions>
+            </>
+          ) : (
+            <>
               {loadError ? (
                 <ErrorText>{t('melodies.loadError')}</ErrorText>
               ) : !melodies ? (
@@ -322,130 +541,9 @@ export const MyMelodies = () => {
                 </List>
               )}
             </>
-
-            <Card ref={editorRef}>
-              <SectionTitle variant="h6">{t('melodies.abcSection')}</SectionTitle>
-              <Hint>
-                {t('melodies.subtitle')}{' '}
-                <a href="https://abcnotation.com/learn" target="_blank" rel="noreferrer">
-                  {t('melodies.learnAbc')}
-                </a>
-              </Hint>
-              <TextField
-                label={t('melodies.nameLabel')}
-                value={title}
-                placeholder={parsed?.title}
-                onChange={(e) => setTitle(e.target.value)}
-                inputProps={{ maxLength: MAX_TITLE_LENGTH }}
-                InputLabelProps={{ shrink: true }}
-                fullWidth
-                margin="normal"
-              />
-              <AbcField
-                label={t('melodies.abcLabel')}
-                value={abc}
-                onChange={(e) => setAbc(e.target.value)}
-                placeholder={EXAMPLE_ABC}
-                multiline
-                minRows={10}
-                maxRows={24}
-                fullWidth
-                margin="normal"
-                variant="outlined"
-                InputLabelProps={{ shrink: true }}
-                error={!!parsed?.error}
-                helperText={
-                  parsed?.error
-                    ? `${t('melodies.invalid')}: ${parsed.error}`
-                    : parsed?.title
-                      ? t('melodies.valid')
-                      : t('melodies.empty')
-                }
-              />
-              {saveError && <ErrorText>{saveError}</ErrorText>}
-              <Actions>
-                <Button onClick={onSave} disabled={!canSave}>
-                  {isSaving ? <CircularProgress size={16} /> : editingId ? t('melodies.update') : t('melodies.save')}
-                </Button>
-                {!!navigator.clipboard?.readText && (
-                  <MuiButton variant="outlined" onClick={onPaste}>
-                    {t('melodies.paste')}
-                  </MuiButton>
-                )}
-                <MuiButton variant="outlined" onClick={onTry} disabled={!parsed?.title}>
-                  {t('melodies.tryIt')}
-                </MuiButton>
-                {editingId ? (
-                  <MuiButton onClick={resetForm}>{t('melodies.cancelEdit')}</MuiButton>
-                ) : (
-                  !abc && <MuiButton onClick={() => setAbc(EXAMPLE_ABC)}>{t('melodies.example')}</MuiButton>
-                )}
-              </Actions>
-              <Hint>{t('melodies.privacy')}</Hint>
-            </Card>
-
-            <Card>
-              <SectionTitle variant="h6">{t('melodies.midiSection')}</SectionTitle>
-              <Hint>{t('melodies.midiHint')}</Hint>
-              <Actions>
-                <MuiButton variant="outlined" component="label">
-                  {t('melodies.midiChoose')}
-                  <input type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onChange={onMidiFile} />
-                </MuiButton>
-                {midiFile && <FileName>{midiFile.name}</FileName>}
-              </Actions>
-              {midiFile && (
-                <>
-                  <KeyField>
-                    <label htmlFor="midi-key">{t('melodies.midiKey')}</label>
-                    <select id="midi-key" value={midiTonic} onChange={(e) => setMidiTonic(Number(e.target.value))}>
-                      {KEY_NOTES.map((note) => (
-                        <option key={note} value={pitchClassOf(note)}>
-                          {note}
-                        </option>
-                      ))}
-                    </select>
-                  </KeyField>
-                  <Hint>{t('melodies.midiKeyHint')}</Hint>
-                  {midiMelody && (
-                    <>
-                      <Hint>
-                        {t('melodies.midiBagpipes')}:{' '}
-                        {midiMelody.bagpipes
-                          .map((type) => t(`dudas.${getTranslationKeyByBagpipeType(type)}`))
-                          .join(', ')}
-                      </Hint>
-                      {midiMelody.warnings.map((warning) => (
-                        <Hint key={warning}>{warning}</Hint>
-                      ))}
-                    </>
-                  )}
-                  <TextField
-                    label={t('melodies.nameLabel')}
-                    value={midiTitle}
-                    onChange={(e) => setMidiTitle(e.target.value)}
-                    inputProps={{ maxLength: MAX_TITLE_LENGTH }}
-                    InputLabelProps={{ shrink: true }}
-                    error={!finalMidiTitle}
-                    fullWidth
-                    margin="normal"
-                  />
-                </>
-              )}
-              {(midiConversion?.error || midiSaveError) && (
-                <ErrorText>{midiConversion?.error || midiSaveError}</ErrorText>
-              )}
-              {midiFile && (
-                <Actions>
-                  <Button onClick={onSaveMidi} disabled={!midiMelody || !finalMidiTitle || isSavingMidi}>
-                    {isSavingMidi ? <CircularProgress size={16} /> : t('melodies.save')}
-                  </Button>
-                  <MuiButton onClick={resetMidi}>{t('melodies.cancelEdit')}</MuiButton>
-                </Actions>
-              )}
-            </Card>
-          </>
-        )}
+          )}
+          <Hint>{t('melodies.privacy')}</Hint>
+        </SavedSection>
       </Content>
     </Container>
   );
@@ -493,21 +591,105 @@ const Card = styled.div`
   }
 `;
 
-const CreateCard = styled.div`
+const Options = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+
+  @media (max-width: ${mediaQueries.mobile}) {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+`;
+
+const Option = styled.div<{ $active?: boolean }>`
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  border: 2px solid ${({ $active }) => ($active ? mainColors.orange : 'transparent')};
+  padding: 1.25rem;
+
+  @media (max-width: ${mediaQueries.mobile}) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.75rem;
+    padding: 1rem;
+  }
+`;
+
+const OptionIcon = styled.div`
+  display: flex;
   align-items: center;
-  gap: 0 1rem;
-  margin-bottom: 1.5rem;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: ${mainColors.lightestGrey};
+  color: ${mainColors.orange};
+  margin-bottom: 0.75rem;
 
-  button {
-    margin-left: 0;
+  @media (max-width: ${mediaQueries.mobile}) {
+    grid-row: span 3;
+    margin-bottom: 0;
+  }
+`;
+
+const OptionTitle = styled.h3`
+  font-family: 'Roboto', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: ${mainColors.darkerGray};
+  margin: 0 0 0.5rem;
+`;
+
+const OptionText = styled.p`
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: ${mainColors.darkerGray};
+  margin: 0 0 1rem;
+  flex: 1;
+`;
+
+const OptionAction = styled.div`
+  button,
+  label {
+    width: 100%;
   }
 
-  p {
-    margin-top: 0 !important;
-    flex: 1 1 14rem;
+  .MuiButton-outlined {
+    color: ${mainColors.orange};
+    border-color: ${mainColors.orange};
   }
+
+  .MuiButton-contained {
+    color: white;
+    background-color: ${mainColors.orange};
+
+    &:hover {
+      background-color: ${mainColors.orange};
+      filter: brightness(0.95);
+    }
+  }
+`;
+
+// Scrolled to when it opens: kept clear of the fixed navbar
+const FormCard = styled(Card)`
+  scroll-margin-top: 80px;
+`;
+
+const FormHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.5rem;
+`;
+
+const SavedSection = styled.section`
+  margin-top: 2.5rem;
 `;
 
 const AbcField = styled(TextField)`
