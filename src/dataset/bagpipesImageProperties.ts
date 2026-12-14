@@ -17,6 +17,9 @@ export interface BagpipesImagesProperties {
     brickLeftMargin: number;
     notesNamesLeftMargin: number;
     noteNameColor: string;
+    // Overrides of the default note brick colors (upcoming / played), for an image they blend into
+    brickColor?: string;
+    brickPastColor?: string;
   };
   bg?: {
     width: number;
@@ -24,6 +27,8 @@ export interface BagpipesImagesProperties {
     imageScale: number;
     leftMargin: number;
     topMargin: number;
+    // Extra fading of the background photo (0..1) on top of the image's own alpha
+    opacity?: number;
   };
 }
 
@@ -126,6 +131,8 @@ export const bagpipesImagesProperties: {
       imageScale: coeff(400) / coeff(419),
       leftMargin: coeff(-175),
       topMargin: coeff(0),
+      // The photo is busy and brown/gold like the bricks, so fade it further
+      opacity: 0.55,
     },
     notes: {
       lineHeight: 2,
@@ -135,6 +142,9 @@ export const bagpipesImagesProperties: {
       brickLeftMargin: 45,
       notesNamesLeftMargin: coeff(5),
       noteNameColor: "#000",
+      // Blue stands out against the brown chanter and the brown/gold background photo
+      brickColor: "#1F5FBF",
+      brickPastColor: "#E8590C",
     },
   },
   [BagpipeTypes.TinWhistle]: {

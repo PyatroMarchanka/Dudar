@@ -56,6 +56,8 @@ export const drawBarsLines = (
 
   ctx.lineWidth = imagesProperties.notes.lineHeight;
   ctx.font = "bold 16px Arial";
+  // Set it here: otherwise the numbers take whatever color the last note brick was drawn with
+  ctx.fillStyle = mainColors.darkerGray;
 
   linesData.forEach((lineData) => {
     // Set stroke color: black for first beat of bar, light grey for other beats

@@ -1,4 +1,4 @@
-import { imagesTree, whistleFingerImages } from "../../dataset/bagpipeImages";
+import { imagesTree, polishFingerImages, whistleFingerImages } from "../../dataset/bagpipeImages";
 import { bagpipes } from "../../dataset/bagpipes";
 import { BagpipeTypes, SharpNotes, SharpNotesEnum } from "../../interfaces";
 
@@ -70,12 +70,15 @@ const drawFinger = (
   const xPos = isBack ? backXpos : normalXpos;
   // The whistle's metal body uses its own steel/charcoal markers instead of the
   // skin-toned finger icons used on the bagpipes, and has no left/right coloring.
+  // The Polish chanter gets its own high-contrast set.
+  const hand = idx >= firstRightHandIdx ? "right" : "left";
+  const state = isActive ? "active" : "inactive";
   const image =
     bagpipeType === BagpipeTypes.TinWhistle
-      ? whistleFingerImages[isActive ? "active" : "inactive"]
-      : (imagesTree as any)[idx >= firstRightHandIdx ? "right" : "left"][
-          isActive ? "active" : "inactive"
-        ][holeType];
+      ? whistleFingerImages[state]
+      : bagpipeType === BagpipeTypes.Polish
+      ? polishFingerImages[hand][state]
+      : (imagesTree as any)[hand][state][holeType];
   ctx.drawImage(image, xPos, yPos - yOffset, fingerSize, fingerSize);
 };
 
