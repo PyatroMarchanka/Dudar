@@ -21,6 +21,7 @@ import NewestSongs from "../NewestSongs";
 import LatestUpdates from "../LatestUpdates";
 import { CookieBar } from "../CookieBar";
 import { Languages } from "../../interfaces";
+import { QuestionForm } from "../QuestionForm";
 
 export const About = () => {
   const {
@@ -61,6 +62,7 @@ export const About = () => {
             </Button>
           </Link>
         </GetStarted>
+        <QuestionForm variant="hero" />
       </HeroSection>
 
       <ContentContainer>

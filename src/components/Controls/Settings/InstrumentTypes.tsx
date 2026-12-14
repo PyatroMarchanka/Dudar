@@ -12,13 +12,15 @@ import { IconButton } from "@material-ui/core";
 import { Icon } from "../../global/Icon";
 import { Add } from "@material-ui/icons";
 import { currentBrand, isFluteBrand, isFluteInstrument } from "../../../brand";
+import { keyForInstrument } from "../../../utils/instrumentKey";
 
 export const InstrumentTypes = () => {
   const { t } = useTranslation("translation");
   const { updateUserSettings } = useUpdateUserSettings();
   const {
-    state: { bagpipeType },
+    state: { bagpipeType, transpose },
     setBagpipeType,
+    setTranspose,
   } = useContext(store);
 
   const belarusianDudaTypes = [
@@ -35,9 +37,14 @@ export const InstrumentTypes = () => {
 
   const onChange = (bagpipeType: BagpipeTypes) => {
     setBagpipeType(bagpipeType);
+    // Some bagpipes play only in a few keys
+    const key = keyForInstrument(bagpipeType, transpose);
+    if (key !== transpose) {
+      setTranspose(key);
+    }
     // The backend keeps one instrument per user, and it belongs to the bagpipe site
     if (!isFluteInstrument(bagpipeType)) {
-      updateUserSettings({ bagpipeType: bagpipeType });
+      updateUserSettings(key !== transpose ? { bagpipeType, transpose: key } : { bagpipeType });
     }
   };
 

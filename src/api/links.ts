@@ -36,6 +36,10 @@ const articleLinks = {
   categories: `${process.env.REACT_APP_BACKEND_URL}/v1/categories`,
 }
 
+const questionsLinks = {
+  questions: `${process.env.REACT_APP_BACKEND_URL}/v1/questions`,
+}
+
 const updatesLinks = {
   updates: `${process.env.REACT_APP_BACKEND_URL}/v1/updates`,
 }
@@ -49,4 +53,5 @@ export const links = {
   ...melodiesLinks,
   ...articleLinks,
   ...updatesLinks,
+  ...questionsLinks,
 }

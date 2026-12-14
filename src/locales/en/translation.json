@@ -130,7 +130,20 @@
     "send": "Send",
     "name": "Name",
     "message": "Message",
-    "thanks": "Thank you for your feedback!"
+    "thanks": "Thank you for your feedback!",
+    "ask": "Ask me a question",
+    "askHint": "Found a bug, have an idea, or don't know where to start? Write here.",
+    "emailOptional": "Email (optional)",
+    "emailHint": "Leave it if you want an answer. Without it the message is still sent.",
+    "nameOptional": "Name (optional)",
+    "invalidEmail": "This doesn't look like an email",
+    "sending": "Sending...",
+    "sent": "Sent! Thank you.",
+    "sentWithEmail": "Sent! I'll answer to {{email}}.",
+    "error": "Could not send. Please try again later.",
+    "tooMany": "Too many messages. Please try again later.",
+    "sendAnother": "Write another",
+    "close": "Close"
   },
   "onboarding": {
     "nextStep": "Next step",
