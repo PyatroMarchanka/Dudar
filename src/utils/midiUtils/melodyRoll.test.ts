@@ -1,6 +1,7 @@
 import { Midi } from '@tonejs/midi';
 import { BagpipeTypes } from '../../interfaces';
 import {
+  getBagpipeKeys,
   getKey,
   getKeyTranspose,
   keyToTranspose,
@@ -18,6 +19,7 @@ import {
   removeBars,
   rollToMidi,
   setTimeSignature,
+  setRollBagpipe,
   updateNote,
 } from './melodyRoll';
 
@@ -193,5 +195,25 @@ describe('melody key', () => {
     expect(getKeyTranspose({}, -2)).toBe(-2);
     expect(getKey({ tonic: 0 }, -2)).toBe(0);
     expect(getKeyTranspose({ tonic: 0 }, -2)).toBe(3);
+  });
+
+  it('keeps the Great Polish bagpipe in B or B flat', () => {
+    const polish = BagpipeTypes.Polish;
+    expect(getKey({ bagpipeType: polish }, 0)).toBe(10); // A -> B flat
+    expect(getKeyTranspose({ bagpipeType: polish }, 0)).toBe(1);
+    expect(getKey({ bagpipeType: polish, tonic: 11 }, 0)).toBe(11); // B stays
+    expect(getKey({ bagpipeType: polish, tonic: 2 }, 0)).toBe(10); // D -> B flat
+    expect(getBagpipeKeys(polish)).toEqual([10, 11]);
+    expect(getBagpipeKeys(BagpipeTypes.BelarusianTraditionalDuda)).toHaveLength(12);
+  });
+
+  it('switches the key only when the new bagpipe needs it', () => {
+    const roll = createRoll(BagpipeTypes.BelarusianTraditionalDuda);
+    const polish = setRollBagpipe(roll, BagpipeTypes.Polish, 0);
+    expect(polish.bagpipeType).toBe(BagpipeTypes.Polish);
+    expect(polish.tonic).toBe(10);
+    expect(setRollBagpipe(roll, BagpipeTypes.Polish, 2).tonic).toBeUndefined(); // already in B
+    expect(setRollBagpipe(roll, BagpipeTypes.Highlander, 0)).toEqual({ ...roll, bagpipeType: BagpipeTypes.Highlander });
+    expect(setRollBagpipe({ ...roll, tonic: 2 }, BagpipeTypes.Dudelsack, 0).tonic).toBe(2);
   });
 });

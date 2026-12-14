@@ -423,6 +423,8 @@
     "loopOff": "Loop off",
     "loopHint": "Double tap to switch",
     "key": "Key",
+    "bagpipeHint": "The note lines, sound and keys follow this bagpipe. The Great Polish bagpipe plays in B flat or B.",
+    "metronome": "Metronome",
     "keyHint": "Notes are edited and heard on a bagpipe in this key. The melody is always saved in A.",
     "backToReview": "Back to the review",
     "submit": "Submit for review",
