@@ -30,7 +30,7 @@ export const NOTE_LENGTHS: NoteLength[] = [
   { id: '16t', ticks: Q / 6, snap: Q / 6, label: '1/16', triplet: true },
 ];
 
-export const DEFAULT_LENGTH_ID = '4';
+export const DEFAULT_LENGTH_ID = '8';
 
 // Grids notes snap to when added or dragged. "auto" follows the note length select.
 export const GRID_AUTO = 'auto';

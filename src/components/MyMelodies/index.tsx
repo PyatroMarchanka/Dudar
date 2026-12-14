@@ -582,6 +582,7 @@ export const MyMelodies = () => {
                           <ShareButton
                             url={`${window.location.origin}${routes.app}/${routes.melody}/${melody.id}`}
                             title={melody.title}
+                            bagpipeType={melody.roll?.bagpipeType}
                           />
                           <MuiButton
                             size="small"

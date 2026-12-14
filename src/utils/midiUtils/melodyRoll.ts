@@ -1,6 +1,7 @@
 import { Midi } from '@tonejs/midi';
 import { IStats, Song, TimeSignatures } from '../../dataset/songs/interfaces';
 import { BagpipeTypes } from '../../interfaces';
+import { keyForInstrument } from '../instrumentKey';
 
 // A melody drawn in the piano-roll editor (My melodies). It's stored as notes
 // rather than ABC, so nothing is lost or re-rounded between saves, and turned
@@ -48,12 +49,36 @@ export const keyToTranspose = (tonic: number, near = 0) => {
   return Math.abs(down - near) < Math.abs(up - near) ? down : up;
 };
 
-// The key the editor shows and plays the melody in
-export const getKey = (roll: Pick<MelodyRoll, 'tonic'>, transpose: number) => roll.tonic ?? transposeToKey(transpose);
+// Semitones the editor shifts the melody by to sound in its key. A bagpipe that
+// plays only in a few keys (the Great Polish one: B or B flat) is kept to them,
+// the same way the player's settings switch the key when that bagpipe is chosen.
+export const getKeyTranspose = (
+  roll: Pick<MelodyRoll, 'tonic'> & { bagpipeType?: BagpipeTypes },
+  transpose: number
+) => {
+  const keyTranspose = roll.tonic === undefined ? transpose : keyToTranspose(roll.tonic, transpose);
+  return roll.bagpipeType ? keyForInstrument(roll.bagpipeType, keyTranspose) : keyTranspose;
+};
 
-// Semitones the editor shifts the melody by to sound in its key
-export const getKeyTranspose = (roll: Pick<MelodyRoll, 'tonic'>, transpose: number) =>
-  roll.tonic === undefined ? transpose : keyToTranspose(roll.tonic, transpose);
+// The key the editor shows and plays the melody in
+export const getKey = (roll: Pick<MelodyRoll, 'tonic'> & { bagpipeType?: BagpipeTypes }, transpose: number) =>
+  transposeToKey(getKeyTranspose(roll, transpose));
+
+// The keys the bagpipe can be in, as pitch classes (0 = C)
+export const getBagpipeKeys = (bagpipeType: BagpipeTypes) =>
+  Array.from({ length: 12 }, (_, tonic) => tonic).filter(
+    (tonic) => getKey({ tonic, bagpipeType }, 0) === tonic
+  );
+
+// Moves the melody to another bagpipe. The notes stay as written (a note the new
+// bagpipe has no hole for is shown as hidden); the key changes only when the new
+// bagpipe can't play in the current one, e.g. the Polish bagpipe goes to B flat.
+export const setRollBagpipe = (roll: MelodyRoll, bagpipeType: BagpipeTypes, transpose: number): MelodyRoll => {
+  const next = { ...roll, bagpipeType };
+  const tonic = getKey(next, transpose);
+  return tonic === getKey({ tonic: roll.tonic }, transpose) ? next : { ...next, tonic };
+};
+
 // Same caps as the server
 export const MAX_ROLL_NOTES = 3_000;
 export const MAX_ROLL_BARS = 500;
@@ -74,6 +99,21 @@ export const createRoll = (bagpipeType: BagpipeTypes): MelodyRoll => ({
 export const getBarTicks = ({ timeSignature, ppq }: Pick<MelodyRoll, 'timeSignature' | 'ppq'>) => {
   const [num, den] = timeSignature.split('/').map(Number);
   return (num * 4 * ppq) / den;
+};
+
+// Metronome clicks for the editor's preview, shaped like notes with these in place of a pitch
+export const CLICK_ACCENT = -1;
+export const CLICK = -2;
+
+// One click a beat (an eighth in x/8 meters), a higher one on the first beat of a bar
+export const getClicks = ({ timeSignature, ppq }: Pick<MelodyRoll, 'timeSignature' | 'ppq'>, endTick: number) => {
+  const beatTicks = timeSignature.endsWith('/8') ? ppq / 2 : ppq;
+  const barTicks = getBarTicks({ timeSignature, ppq });
+  const clicks: RollNote[] = [];
+  for (let tick = 0; tick < endTick; tick += beatTicks) {
+    clicks.push([tick % barTicks === 0 ? CLICK_ACCENT : CLICK, tick, beatTicks]);
+  }
+  return clicks;
 };
 
 export const getRollEnd = (roll: MelodyRoll) => roll.bars * getBarTicks(roll);

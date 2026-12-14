@@ -1,3 +1,4 @@
+import { Switch } from '@material-ui/core';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
@@ -57,6 +58,7 @@ import {
   copyBars,
   createRoll,
   getKey,
+  getBagpipeKeys,
   getKeyTranspose,
   findNoteAt,
   getBarTicks,
@@ -73,6 +75,7 @@ import {
   ROLL_TIME_SIGNATURES,
   setNoteTiming,
   setTimeSignature,
+  setRollBagpipe,
   transposeRoll,
   updateNote,
 } from '../../utils/midiUtils/melodyRoll';
@@ -95,9 +98,29 @@ import { useHistory as useUndoHistory } from './useHistory';
 import { auditionNote, LoopRange, usePreview } from './usePreview';
 import { transposeNoteWithOctave } from '../../utils/midiUtils';
 import { pitchClassOf } from '../MusicSheets/mode';
+import { currentBrand } from '../../brand';
+import { keyForInstrument } from '../../utils/instrumentKey';
 
 const MAX_TITLE_LENGTH = 200;
 const KEY_NOTES: SharpNotes[] = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
+const METRONOME_KEY = 'melodyEditorMetronome';
+const readMetronome = () => {
+  try {
+    return window.localStorage.getItem(METRONOME_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+};
+const writeMetronome = (on: boolean) => {
+  try {
+    window.localStorage.setItem(METRONOME_KEY, on ? '1' : '0');
+  } catch (e) {
+    // Private mode: kept for this visit only
+  }
+};
+
+// Shown next to the sharp name of a key, e.g. "A# / B♭"
+const FLAT_NAMES: Partial<Record<SharpNotes, string>> = { 'A#': 'B♭', 'C#': 'D♭', 'D#': 'E♭', 'F#': 'G♭', 'G#': 'A♭' };
 const VIEW_BARS = ['0.5', '1', '2', '4'];
 // Two taps on the loop button this close together switch its mode
 const DOUBLE_TAP_MS = 350;
@@ -130,6 +153,8 @@ export const MelodyEditor = () => {
   const location = useLocation();
   const {
     state: { bagpipeType: settingsBagpipe, transpose: settingsTranspose, userData },
+    setBagpipeType,
+    setTranspose,
   } = useContext(store);
   const isLoggedIn = !!userData?._id;
   const isAdmin = !!userData?.isAdmin;
@@ -171,6 +196,12 @@ export const MelodyEditor = () => {
   const [laneOverrides, setLaneOverrides] = useState<Record<number, number>>({});
   const [noteMenu, setNoteMenu] = useState<NoteMenu | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Off until switched on in the settings, and remembered in this browser
+  const [metronome, setMetronomeState] = useState(() => readMetronome());
+  const setMetronome = (on: boolean) => {
+    setMetronomeState(on);
+    writeMetronome(on);
+  };
   const [isSaving, setIsSaving] = useState(false);
   const [reviewStatus, setReviewStatus] = useState<ReviewStatus>('draft');
   const [message, setMessage] = useState<string | null>(null);
@@ -308,7 +339,7 @@ export const MelodyEditor = () => {
 
   const bagpipeType: BagpipeTypes = bagpipes[roll.bagpipeType] ? roll.bagpipeType : settingsBagpipe;
   // The melody is edited and heard on a bagpipe in its key, while its notes stay written for A
-  const transpose = getKeyTranspose(roll, settingsTranspose);
+  const transpose = getKeyTranspose({ ...roll, bagpipeType }, settingsTranspose);
   const lanes = useMemo(() => getLanes(bagpipeType), [bagpipeType]);
   const usedChoices = useMemo(() => getLaneChoices(lanes, roll.notes), [lanes, roll.notes]);
   const laneChoices = useMemo(
@@ -323,7 +354,7 @@ export const MelodyEditor = () => {
   const viewTicks = barTicks * Number(viewBars);
   const secondsPerTick = 60 / (roll.bpm * roll.ppq);
 
-  const { play, stop, isPlaying, playheadTick } = usePreview({ ...roll, bagpipeType }, transpose);
+  const { play, stop, isPlaying, playheadTick } = usePreview({ ...roll, bagpipeType }, transpose, metronome);
 
   const loopRange: LoopRange | undefined = !loopOn
     ? undefined
@@ -531,6 +562,12 @@ export const MelodyEditor = () => {
       return;
     }
     stop();
+    // The player shows the melody on the bagpipe it's written for, as a shared link does
+    if (bagpipeType !== settingsBagpipe && currentBrand.instruments.includes(bagpipeType)) {
+      setBagpipeType(bagpipeType);
+      const key = keyForInstrument(bagpipeType, settingsTranspose);
+      if (key !== settingsTranspose) setTranspose(key);
+    }
     if (isCatalog && catalogSong && !isDirty) {
       history.push(`${routes.app}/${routes.play}/${catalogSong.id}`);
     } else if (id && !isDirty) {
@@ -645,6 +682,15 @@ export const MelodyEditor = () => {
     if (next === roll) return;
     setRoll(next);
     setSelected(null);
+  };
+
+  // Edits the melody on another bagpipe: its hole lines, sound and keys
+  const onBagpipe = (type: BagpipeTypes) => {
+    if (type === bagpipeType) return;
+    stop();
+    setRoll(setRollBagpipe({ ...roll, bagpipeType }, type, settingsTranspose));
+    setSelected(null);
+    setLaneOverrides({});
   };
 
   const onRemoveHidden = () => {
@@ -1016,14 +1062,17 @@ export const MelodyEditor = () => {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         roll={roll}
-        bagpipeName={t(`dudas.${bagpipes[bagpipeType].name}`)}
+        bagpipeType={bagpipeType}
+        onBagpipe={onBagpipe}
         onTimeSignature={(timeSignature) => {
           setRoll(setTimeSignature(roll, timeSignature));
           setSelected(null);
           setViewStart(0);
         }}
         onTempo={(bpm) => setRoll({ ...roll, bpm })}
-        melodyKey={getKey(roll, settingsTranspose)}
+        metronome={metronome}
+        onMetronome={setMetronome}
+        melodyKey={getKey({ ...roll, bagpipeType }, settingsTranspose)}
         onTonic={(tonic) => setRoll({ ...roll, tonic })}
         onTranspose={onTranspose}
         onClear={onClear}
@@ -1044,9 +1093,12 @@ interface SettingsDialogProps {
   open: boolean;
   onClose: () => void;
   roll: MelodyRoll;
-  bagpipeName: string;
+  bagpipeType: BagpipeTypes;
+  onBagpipe: (bagpipeType: BagpipeTypes) => void;
   onTimeSignature: (timeSignature: TimeSignatures) => void;
   onTempo: (bpm: number) => void;
+  metronome: boolean;
+  onMetronome: (on: boolean) => void;
   // Pitch class (0 = C) of the key the melody is edited in
   melodyKey: number;
   onTonic: (tonic: number) => void;
@@ -1080,9 +1132,12 @@ const SettingsDialog = ({
   open,
   onClose,
   roll,
-  bagpipeName,
+  bagpipeType,
+  onBagpipe,
   onTimeSignature,
   onTempo,
+  metronome,
+  onMetronome,
   melodyKey,
   onTonic,
   onTranspose,
@@ -1091,6 +1146,12 @@ const SettingsDialog = ({
   const { t: translate } = useTranslation('translation');
   const t = (key: string, options?: object): string => String(translate(key, options as any) ?? '');
   const [tempo, setTempo] = useState(String(roll.bpm));
+  // The Great Polish bagpipe plays only in B flat or B
+  const keys = useMemo(() => getBagpipeKeys(bagpipeType), [bagpipeType]);
+  // A melody may come from a bagpipe of another site (a whistle tune on the bagpipe site): kept selectable
+  const instruments = currentBrand.instruments.includes(bagpipeType)
+    ? currentBrand.instruments
+    : [...currentBrand.instruments, bagpipeType];
 
   useEffect(() => {
     if (open) setTempo(String(roll.bpm));
@@ -1118,6 +1179,22 @@ const SettingsDialog = ({
       <DialogTitle>{t('melodyEditor.settings')}</DialogTitle>
       <DialogContent>
         <Field>
+          <label htmlFor="melody-bagpipe">{t('melodyEditor.bagpipe')}</label>
+          <Select
+            id="melody-bagpipe"
+            className="wide"
+            value={bagpipeType}
+            onChange={(e) => onBagpipe(e.target.value as BagpipeTypes)}
+          >
+            {instruments.map((type) => (
+              <option key={type} value={type}>
+                {t(`dudas.${bagpipes[type].name}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <KeyHint>{t('melodyEditor.bagpipeHint')}</KeyHint>
+        <Field>
           <label htmlFor="melody-time-signature">{t('melodyEditor.timeSignature')}</label>
           <Select
             id="melody-time-signature"
@@ -1135,9 +1212,9 @@ const SettingsDialog = ({
           <label htmlFor="melody-tonic">{t('melodyEditor.key')}</label>
           <Select id="melody-tonic" value={melodyKey} onChange={(e) => onTonic(Number(e.target.value))}>
             {/* The key of the bagpipe the melody is edited and heard on. It's saved in A whatever the key. */}
-            {KEY_NOTES.map((note) => (
+            {KEY_NOTES.filter((note) => keys.includes(pitchClassOf(note))).map((note) => (
               <option key={note} value={pitchClassOf(note)}>
-                {note}
+                {FLAT_NAMES[note] ? `${note} / ${FLAT_NAMES[note]}` : note}
               </option>
             ))}
           </Select>
@@ -1162,8 +1239,13 @@ const SettingsDialog = ({
           />
         </Field>
         <Field>
-          <span>{t('melodyEditor.bagpipe')}</span>
-          <strong>{bagpipeName}</strong>
+          <label htmlFor="melody-metronome">{t('melodyEditor.metronome')}</label>
+          <Switch
+            id="melody-metronome"
+            color="primary"
+            checked={metronome}
+            onChange={(e) => onMetronome(e.target.checked)}
+          />
         </Field>
         <MuiButton startIcon={<Delete />} onClick={onClear} disabled={!roll.notes.length}>
           {t('melodyEditor.clear')}
@@ -1310,6 +1392,12 @@ const Select = styled.select`
   /* Long choices ("1/16 triplet") are cut short when closed, so the toolbar fits one row on a sideways phone */
   max-width: 7rem;
   text-overflow: ellipsis;
+
+  /* A bagpipe's name, in a dialog that has the room */
+  &.wide {
+    max-width: 14rem;
+    min-width: 0;
+  }
 
   &.narrow {
     max-width: 6rem;

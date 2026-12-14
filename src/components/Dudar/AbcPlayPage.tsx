@@ -12,6 +12,7 @@ import { MidiPlayer } from "../../utils/MidiPlayer";
 import { ReactNode, useEffect, useMemo } from "react";
 import { useRollSong } from "../../hooks/useRollSong";
 import { loadDraft } from "../MelodyEditor/draft";
+import { BagpipeTypes } from "../../interfaces";
 import { ShareButton } from "../ShareButton";
 import { routes } from "../../router/routes";
 
@@ -35,7 +36,7 @@ export const UserMelodyPlayPageHeader = ({ midiPlayer }: Props) => {
   useAbcSong(abc, title);
   useRollSong(roll, title);
   const shareUrl = `${window.location.origin}${routes.app}/${routes.melody}/${id}`;
-  return <AbcHeader midiPlayer={midiPlayer} shareUrl={shareUrl} />;
+  return <AbcHeader midiPlayer={midiPlayer} shareUrl={shareUrl} shareBagpipe={roll?.bagpipeType} />;
 };
 
 // An unsaved melody from the piano-roll editor (/app/draft/:key), with a way back to it
@@ -65,7 +66,12 @@ export const MelodyDraftPlayPageHeader = ({ midiPlayer }: Props) => {
   );
 };
 
-const AbcHeader = ({ midiPlayer, shareUrl, children }: Props & { shareUrl?: string; children?: ReactNode }) => {
+const AbcHeader = ({
+  midiPlayer,
+  shareUrl,
+  shareBagpipe,
+  children,
+}: Props & { shareUrl?: string; shareBagpipe?: BagpipeTypes; children?: ReactNode }) => {
   const songTitle = useSongTitle();
 
   useEffect(() => {
@@ -78,7 +84,7 @@ const AbcHeader = ({ midiPlayer, shareUrl, children }: Props & { shareUrl?: stri
         <SongTitle title={songTitle ?? noSongsLabel} />
       </Header>
       {children}
-      {shareUrl && <ShareButton url={shareUrl} title={songTitle ?? undefined} />}
+      {shareUrl && <ShareButton url={shareUrl} title={songTitle ?? undefined} bagpipeType={shareBagpipe} />}
       <Settings midiPlayer={midiPlayer} showSongInfo={false} />
     </SettingsButtons>
   );
