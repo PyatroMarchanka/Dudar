@@ -43,13 +43,11 @@ export const drawShadow = (ctx: CanvasRenderingContext2D, bagpipeType: BagpipeTy
   const bgImage = bagpipes[bagpipeType].images.bgImage;
   const imagesProperties = bagpipes[bagpipeType].imagesProperties;
   
-  bgImage &&
-    imagesProperties.bg &&
-    ctx.drawImage(
-      bgImage,
-      imagesProperties.bg.leftMargin,
-      imagesProperties.bg.topMargin,
-      imagesProperties.bg.width,
-      imagesProperties.bg.heigth
-    );
+  if (!bgImage || !imagesProperties.bg) return;
+
+  const { leftMargin, topMargin, width, heigth, opacity = 1 } = imagesProperties.bg;
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(bgImage, leftMargin, topMargin, width, heigth);
+  ctx.restore();
 };

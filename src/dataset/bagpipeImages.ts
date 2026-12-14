@@ -130,6 +130,19 @@ export const whistleFingerImages = {
   inactive: srcToImage("/images/finger_whistle_inactive.svg"),
 };
 
+// Finger markers for the Great Polish bagpipe: the default skin-toned icons with
+// slightly stronger shades and a light edge, so they don't blend into its red-brown chanter. Its holes are all single, so only "normal".
+export const polishFingerImages = {
+  left: {
+    active: srcToImage("/images/finger_polish_left_active.svg"),
+    inactive: srcToImage("/images/finger_polish_left.svg"),
+  },
+  right: {
+    active: srcToImage("/images/finger_polish_right_active.svg"),
+    inactive: srcToImage("/images/finger_polish_right.svg"),
+  },
+};
+
 export const imagesTree = {
   left: {
     active: {
