@@ -63,8 +63,8 @@ export const drawNotes = (ctx: CanvasRenderingContext2D, bagpipeType: BagpipeTyp
   const { notesToLines, holesPositions, overblownNotes } = bagpipes[bagpipeType];
 
   // Pre-cache colors
-  const colorPast = mainColors.darkRed;
-  const colorNormal = mainColors.darkerGray;
+  const colorPast = imageProperties.notes.brickPastColor ?? mainColors.darkRed;
+  const colorNormal = imageProperties.notes.brickColor ?? mainColors.darkerGray;
   // Upper-octave flute notes share lines with the lower octave, so they get their own color
   const colorOverblown = mainColors.orange;
 
