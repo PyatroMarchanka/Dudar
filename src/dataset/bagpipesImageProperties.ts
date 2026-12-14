@@ -142,9 +142,8 @@ export const bagpipesImagesProperties: {
       brickLeftMargin: 45,
       notesNamesLeftMargin: coeff(5),
       noteNameColor: "#000",
-      // Blue stands out against the brown chanter and the brown/gold background photo
-      brickColor: "#1F5FBF",
-      brickPastColor: "#E8590C",
+      // A bit darker than the default, to stand out on the faded brown/gold background photo
+      brickColor: "#4A3535",
     },
   },
   [BagpipeTypes.TinWhistle]: {
