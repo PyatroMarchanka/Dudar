@@ -130,7 +130,19 @@
     "send": "Wyślij",
     "name": "Imię",
     "message": "Wiadomość",
-    "thanks": "Dziękujemy za twoją opinię!"
+    "thanks": "Dziękujemy za twoją opinię!",
+    "ask": "Zadaj mi pytanie",
+    "askHint": "Znalazłeś błąd, masz pomysł albo nie wiesz, od czego zacząć? Napisz tutaj.",
+    "emailOptional": "Email (opcjonalnie)",
+    "emailHint": "Zostaw go, jeśli chcesz dostać odpowiedź. Bez niego wiadomość i tak zostanie wysłana.",
+    "nameOptional": "Imię (opcjonalnie)",
+    "invalidEmail": "To nie wygląda na adres email",
+    "sending": "Wysyłanie...",
+    "sent": "Wysłano! Dziękuję.",
+    "sentWithEmail": "Wysłano! Odpowiem na {{email}}.",
+    "error": "Nie udało się wysłać. Spróbuj później.",
+    "tooMany": "Za dużo wiadomości. Spróbuj później.",
+    "sendAnother": "Napisz jeszcze"
   },
   "onboarding": {
     "nextStep": "Następny krok",
