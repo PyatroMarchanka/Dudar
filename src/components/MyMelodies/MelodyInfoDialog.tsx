@@ -104,7 +104,15 @@ export const MelodyInfoDialog = ({ open, melodyId, title, status, info, mode, on
     setBusy(true);
     setError(undefined);
     try {
-      let saved = await melodiesApi.updateMelodyInfo(melodyId, prepared);
+      let saved: UserMelody;
+      try {
+        saved = await melodiesApi.updateMelodyInfo(melodyId, prepared);
+      } catch (infoError: any) {
+        // A server without the details route answers a bare 404: sending still works there
+        const noRoute = infoError?.response?.status === 404 && !infoError.response.data?.error;
+        if (!(noRoute && mode === 'submit')) throw infoError;
+        saved = undefined as unknown as UserMelody;
+      }
       if (mode === 'submit') {
         saved = await melodiesApi.submitMelody(melodyId);
       }
