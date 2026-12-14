@@ -423,6 +423,8 @@
     "loopOff": "Pętla wyłączona",
     "loopHint": "Stuknij dwukrotnie, aby przełączyć",
     "key": "Tonacja",
+    "bagpipeHint": "Linie nut, brzmienie i tonacje zależą od tych dud. Dudy wielkopolskie grają w B lub H.",
+    "metronome": "Metronom",
     "keyHint": "Nuty są edytowane i słychać je na dudach w tej tonacji. Melodia zawsze zapisuje się w A.",
     "backToReview": "Wróć do sprawdzania",
     "submit": "Wyślij do sprawdzenia",

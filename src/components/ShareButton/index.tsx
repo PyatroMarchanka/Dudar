@@ -4,6 +4,7 @@ import { Check, Link as LinkIcon, Share, Telegram, WhatsApp, Facebook } from '@m
 import CopyToClipboard from 'react-copy-to-clipboard';
 import { useTranslation } from 'react-i18next';
 import { store } from '../../context';
+import { BagpipeTypes } from '../../interfaces';
 import { routes } from '../../router/routes';
 import { useSongTitle } from '../../hooks/useSongTitle';
 import { mainColors, theme } from '../../utils/theme';
@@ -20,10 +21,17 @@ interface Props {
   title?: string;
   // Add the sender's instrument to the link (off for pages that don't play anything)
   withBagpipe?: boolean;
+  // The instrument the link opens with, when it isn't the sender's (a melody written for another bagpipe)
+  bagpipeType?: BagpipeTypes;
 }
 
 // Share icon for the open song: copy its link, the native share sheet or a messenger
-export const ShareButton = ({ url: customUrl, title: customTitle, withBagpipe = true }: Props) => {
+export const ShareButton = ({
+  url: customUrl,
+  title: customTitle,
+  withBagpipe = true,
+  bagpipeType: linkBagpipe,
+}: Props) => {
   const { t } = useTranslation('translation');
   const {
     state: { activeSong, bagpipeType },
@@ -46,7 +54,8 @@ export const ShareButton = ({ url: customUrl, title: customTitle, withBagpipe = 
   const baseUrl =
     customUrl ??
     `${window.location.origin}${routes.app}/${routes.play}/${activeSong?.id}${versionSearch(activeSong?.activeVersionId)}`;
-  const url = withBagpipe && bagpipeType ? withBagpipeParam(baseUrl, bagpipeType) : baseUrl;
+  const sharedBagpipe = linkBagpipe ?? bagpipeType;
+  const url = withBagpipe && sharedBagpipe ? withBagpipeParam(baseUrl, sharedBagpipe) : baseUrl;
   const title = customTitle ?? songTitle ?? activeSong?.name ?? '';
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const label = t('share.share');
