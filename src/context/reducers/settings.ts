@@ -3,6 +3,7 @@ import { BagpipeTypes, HolesModes, Languages } from "../../interfaces";
 import { SongTags } from "../../dataset/songs/interfaces";
 import { defaultUser, User } from "../../interfaces/user";
 import { resolveInstrumentForBrand } from "../../brand";
+import { sharedBagpipe } from "../../utils/sharedBagpipe";
 
 interface Action {
   type:
@@ -65,7 +66,8 @@ export const settingsInitialState: SettingsState = {
   isUserLoggedIn: false,
   isMusicSheets: false,
   ...defaultUser.settings,
-  bagpipeType: resolveInstrumentForBrand(defaultUser.settings.bagpipeType),
+  // A shared link opens with the sender's instrument
+  bagpipeType: resolveInstrumentForBrand(sharedBagpipe() ?? defaultUser.settings.bagpipeType),
 };
 
 export const useSettingsReducer = () => {

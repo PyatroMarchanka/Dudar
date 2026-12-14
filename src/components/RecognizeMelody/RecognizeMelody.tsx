@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { TFunction } from 'i18next';
 import styled from 'styled-components';
 import { store } from '../../context';
 import { bagpipes } from '../../dataset/bagpipes';
@@ -29,6 +30,8 @@ const TEMPO_KNOWN_KEY = 'recognizeTempoKnown';
 const MIN_NOTE_SECONDS = 0.03;
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
+class AudioTooLongError extends Error {}
+
 type Phase = 'idle' | 'starting' | 'recording' | 'recognizing' | 'done';
 
 interface Result {
@@ -45,7 +48,7 @@ interface Result {
   warnings: string[];
 }
 
-// Admin page /admin/recognize: play a melody along with a metronome, the app
+// The /melodies/recognize page (and /admin/recognize): play a melody along with a metronome, the app
 // finds its notes and opens them in the melody editor for checking.
 export const RecognizeMelody = () => {
   const { t } = useTranslation('translation');
@@ -136,8 +139,8 @@ export const RecognizeMelody = () => {
       recorderRef.current.cancel();
       setMicError(
         error?.name === 'NotAllowedError'
-          ? 'The browser did not allow the microphone. Allow it for this site and try again.'
-          : 'Could not start the microphone.'
+          ? (t('recognize.micDenied') ?? undefined)
+          : (t('recognize.micFailed') ?? undefined)
       );
       setPhase('idle');
     }
@@ -155,7 +158,7 @@ export const RecognizeMelody = () => {
     setMicError(undefined);
     setFileError(undefined);
     if (file.size > MAX_FILE_BYTES) {
-      setFileError('The file is too big (the limit is 100 MB).');
+      setFileError(t('recognize.fileTooBig') ?? undefined);
       return;
     }
     setPhase('recognizing');
@@ -163,12 +166,14 @@ export const RecognizeMelody = () => {
     try {
       const { samples, sampleRate } = await decodeAudioFile(file);
       if (samples.length / sampleRate > MAX_RECORDING_SECONDS * 2) {
-        throw new Error('The audio is longer than 10 minutes.');
+        throw new AudioTooLongError();
       }
       await recognize({ samples, sampleRate, firstBeatSeconds: 0, latencySeconds: 0 }, !tempoKnown);
     } catch (error: any) {
       console.log(error);
-      setFileError(error?.message?.includes('10 minutes') ? error.message : 'Could not read that audio file.');
+      setFileError(
+        t(error instanceof AudioTooLongError ? 'recognize.fileTooLong' : 'recognize.fileUnreadable') ?? undefined
+      );
       setPhase('idle');
     }
   };
@@ -205,14 +210,16 @@ export const RecognizeMelody = () => {
         tempoFound: findTempo,
         timeSignature,
         bagpipeType,
-        ...judge(recognition, recording, bagpipeName(bagpipeType)),
+        ...judge(recognition, recording, bagpipeName(bagpipeType), t),
       });
       setPhase('done');
     } catch (error: any) {
       console.log(error);
       if (run !== runRef.current) return;
       setFailure({
-        message: `Recognition failed${error?.message ? `: ${String(error.message).slice(0, 200)}` : ''}. Reload the page and try again.`,
+        message: t('recognize.failed', {
+          details: error?.message ? `: ${String(error.message).slice(0, 200)}` : '',
+        }),
         recording,
       });
       setPhase('idle');
@@ -255,7 +262,7 @@ export const RecognizeMelody = () => {
 
   const openInEditor = () => {
     if (!roll) return;
-    saveDraft(NEW_DRAFT_KEY, { title: `Recognized melody ${new Date().toLocaleString()}`, roll });
+    saveDraft(NEW_DRAFT_KEY, { title: t('recognize.draftTitle', { date: new Date().toLocaleString() }), roll });
     history.push(routes.melodyEditor);
   };
 
@@ -283,7 +290,7 @@ export const RecognizeMelody = () => {
 
   return (
     <Page>
-      <h1>Recognize melody</h1>
+      <h1>{t('recognize.title')}</h1>
 
       {phase === 'recording' || phase === 'starting' ? (
         <Recording>
@@ -297,39 +304,40 @@ export const RecognizeMelody = () => {
           <div className="status">
             {tempoKnown
               ? beat
-                ? `Bar ${beat.bar + 1} · `
-                : 'Starting… · '
+                ? `${t('recognize.bar', { bar: beat.bar + 1 })} · `
+                : `${t('recognize.starting')} · `
               : phase === 'starting'
-                ? 'Starting… · '
+                ? `${t('recognize.starting')} · `
                 : ''}
             {formatTime(elapsed)}
           </div>
-          <Level aria-label="Microphone level">
+          <Level aria-label={t('recognize.micLevel') ?? ''}>
             <span style={{ width: `${Math.min(100, level * 100)}%` }} className={level > 0.98 ? 'clip' : undefined} />
           </Level>
-          {level > 0.98 && <p className="warning">Too loud: move the microphone further away.</p>}
+          {level > 0.98 && <p className="warning">{t('recognize.tooLoud')}</p>}
           <RoundButton className="stop" onClick={stop} disabled={phase !== 'recording'}>
-            Stop
+            {t('recognize.stop')}
           </RoundButton>
         </Recording>
       ) : phase === 'recognizing' ? (
         <Recording>
-          <div className="status">Recognizing… {Math.round(progress * 100)}%</div>
+          <div className="status">
+            {t('recognize.recognizing')} {Math.round(progress * 100)}%
+          </div>
           {Date.now() - recognizingSince > 30000 && (
             <p className="hint">
-              A long recording takes a while.
-              {backend === 'cpu' &&
-                ' This browser is not using the graphics card for it, so it is slow: about as long as the recording. Chrome with hardware acceleration turned on is much faster.'}
+              {t('recognize.slow')}
+              {backend === 'cpu' && ` ${t('recognize.slowCpu')}`}
             </p>
           )}
           <button className="file" onClick={cancelRecognition}>
-            Cancel
+            {t('recognize.cancel')}
           </button>
         </Recording>
       ) : (
         <Recording>
           <RoundButton className="record" onClick={record}>
-            {phase === 'done' ? 'Record again' : 'Record'}
+            {phase === 'done' ? t('recognize.recordAgain') : t('recognize.record')}
           </RoundButton>
           {micError && <p className="warning">{micError}</p>}
           <input
@@ -344,7 +352,7 @@ export const RecognizeMelody = () => {
             }}
           />
           <button className="file" onClick={() => fileInputRef.current?.click()}>
-            Or choose an audio file
+            {t('recognize.chooseFile')}
           </button>
           {fileError && <p className="warning">{fileError}</p>}
           {failure && (
@@ -352,7 +360,7 @@ export const RecognizeMelody = () => {
               <p className="warning">{failure.message}</p>
               {failureUrl && (
                 <a className="download" href={failureUrl} download="recording.wav">
-                  Download the recording
+                  {t('recognize.download')}
                 </a>
               )}
             </>
@@ -364,27 +372,29 @@ export const RecognizeMelody = () => {
         <ResultBox className={result.error ? 'failed' : 'ok'}>
           {result.error ? (
             <>
-              <h2>Could not recognize the melody</h2>
+              <h2>{t('recognize.notRecognized')}</h2>
               <p>{result.error}</p>
               {recordingUrl && (
                 <a className="download" href={recordingUrl} download="recording.wav">
-                  Download the recording
+                  {t('recognize.download')}
                 </a>
               )}
             </>
           ) : (
             roll && (
               <>
-                <h2>Melody recognized</h2>
+                <h2>{t('recognize.recognized')}</h2>
                 <p>
-                  {roll.notes.length} notes in {roll.bars} {roll.bars === 1 ? 'bar' : 'bars'}. Key{' '}
-                  {KEY_NAMES[roll.tonic ?? 9]}
-                  {cents ? `, the pipe is ${Math.abs(cents)} cents ${cents > 0 ? 'sharp' : 'flat'}` : ''}.
-                  {recognition.ornaments > 0 &&
-                    ` ${recognition.ornaments} grace ${recognition.ornaments === 1 ? 'note was' : 'notes were'} left out.`}
+                  {t('recognize.summary', {
+                    notes: roll.notes.length,
+                    bars: roll.bars,
+                    key: KEY_NAMES[roll.tonic ?? 9],
+                  })}
+                  {cents !== 0 && ` ${t(cents > 0 ? 'recognize.sharp' : 'recognize.flat', { cents: Math.abs(cents) })}`}
+                  {recognition.ornaments > 0 && ` ${t('recognize.ornaments', { count: recognition.ornaments })}`}
                 </p>
                 <label className="tempo">
-                  {result.tempoFound ? 'Tempo found (change it if it is wrong)' : 'Tempo'}
+                  {result.tempoFound ? t('recognize.tempoFound') : t('recognize.tempo')}
                   <input
                     type="text"
                     inputMode="numeric"
@@ -402,16 +412,14 @@ export const RecognizeMelody = () => {
                     {warning}
                   </p>
                 ))}
-                {replacesDraft && (
-                  <p className="warning">This replaces the unsaved new melody that is open in the editor.</p>
-                )}
+                {replacesDraft && <p className="warning">{t('recognize.replacesDraft')}</p>}
                 <div className="actions">
                   <button className="open" onClick={openInEditor}>
-                    Open in editor
+                    {t('recognize.openInEditor')}
                   </button>
                   {recordingUrl && (
                     <a className="download" href={recordingUrl} download="recording.wav">
-                      Download the recording
+                      {t('recognize.download')}
                     </a>
                   )}
                 </div>
@@ -423,7 +431,7 @@ export const RecognizeMelody = () => {
 
       <Settings>
         <label>
-          Bagpipe
+          {t('recognize.bagpipe')}
           <select
             value={bagpipeType}
             disabled={busy}
@@ -450,11 +458,11 @@ export const RecognizeMelody = () => {
               }
             }}
           />
-          I set the tempo
+          {t('recognize.setTempo')}
         </label>
         {tempoKnown && (
           <label>
-            Tempo (quarter notes per minute)
+            {t('recognize.tempoBpm')}
             <input
               type="text"
               inputMode="numeric"
@@ -466,7 +474,7 @@ export const RecognizeMelody = () => {
           </label>
         )}
         <label>
-          Time signature
+          {t('recognize.timeSignature')}
           <select
             value={timeSignature}
             disabled={busy}
@@ -478,7 +486,7 @@ export const RecognizeMelody = () => {
           </select>
         </label>
         <label>
-          Shortest note
+          {t('recognize.shortestNote')}
           <select
             value={gridTicks}
             disabled={phase === 'recognizing'}
@@ -492,12 +500,7 @@ export const RecognizeMelody = () => {
           </select>
         </label>
       </Settings>
-      <p className="hint">
-        Press Record, or choose an audio file (mp3, wav, m4a...) of one bagpipe playing. If you set the tempo, the
-        metronome plays while you record and every note is rounded to that tempo. If not, nothing clicks and the app
-        finds the tempo from the notes (you can correct it after). The app finds the notes and opens them in the melody
-        editor, where you can fix them and save. Headphones keep the clicks out of the recording.
-      </p>
+      <p className="hint">{t('recognize.hint')}</p>
     </Page>
   );
 };
@@ -506,22 +509,22 @@ const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 // Whether the recognition can be trusted enough to open, and what to watch for
-const judge = (recognition: Recognition, recording: MetronomeRecording, bagpipeName: string) => {
+const judge = (recognition: Recognition, recording: MetronomeRecording, bagpipeName: string, t: TFunction) => {
   const warnings: string[] = [];
   const seconds = recording.samples.length / recording.sampleRate;
-  if (seconds < 1) return { error: 'The recording is too short.', warnings };
+  if (seconds < 1) return { error: t('recognize.tooShort'), warnings };
   if (recognition.soundingSeconds < 1) {
-    return { error: 'No sound came from the microphone. Check that the right microphone is selected.', warnings };
+    return { error: t('recognize.noSound'), warnings };
   }
   if (recognition.fit < 0.5) {
     return {
-      error: `What was played does not match the notes of the ${bagpipeName}. Check the bagpipe type and play closer to the microphone.`,
+      error: t('recognize.noMatch', { bagpipe: bagpipeName }),
       warnings,
     };
   }
-  if (recognition.notes.length < 3) return { error: 'Fewer than 3 notes were heard.', warnings };
+  if (recognition.notes.length < 3) return { error: t('recognize.fewNotes'), warnings };
   if (recognition.fit < 0.75) {
-    warnings.push('Some of the sound did not match the bagpipe’s notes, so check the result carefully.');
+    warnings.push(t('recognize.partialMatch'));
   }
   return { warnings };
 };

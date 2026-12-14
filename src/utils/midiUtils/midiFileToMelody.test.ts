@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Midi } from '@tonejs/midi';
 import { BagpipeTypes } from '../../interfaces';
-import { MidiFileError, midiFileToMelody } from './midiFileToMelody';
+import { abcToMelody, MidiFileError, midiFileToMelody } from './midiFileToMelody';
 
 // catalogMelody imports the API client, which jest can't load (ESM axios)
 jest.mock('../../api/songClient', () => ({ songApi: {} }));
@@ -67,10 +67,42 @@ describe('midiFileToMelody', () => {
     ).toBe('4/4');
   });
 
-  it('rejects notes no bagpipe can play', () => {
-    expect(
-      codeOf(() => midiFileToMelody(makeMidi([60, 61, 96, 100]), 'wide.mid', BagpipeTypes.BelarusianTraditionalDuda))
-    ).toBe('noBagpipe');
+  it('returns no bagpipes, but the notes, when none can play them', () => {
+    const result = midiFileToMelody(makeMidi([60, 61, 96, 100]), 'wide.mid', BagpipeTypes.BelarusianTraditionalDuda);
+    expect(result.bagpipes).toEqual([]);
+    expect(result.roll.notes).toHaveLength(4);
+  });
+
+  it('moves a tune that starts at C5 back up from C4', () => {
+    // C5 D5 E5 F5: the octave fix puts it on C4, below the bagpipes
+    const result = midiFileToMelody(makeMidi([72, 74, 76, 77]), 'c5.mid', BagpipeTypes.BelarusianTraditionalDuda);
+    expect(result.roll.notes.map(([pitch]) => pitch)).toEqual([72, 74, 76, 77]);
+    expect(result.bagpipes).toContain(BagpipeTypes.BelarusianTraditionalDuda);
+  });
+
+  it('finds the octave of a tune in A# written low', () => {
+    // A#2 C3 D3 D#3 F3, said to be in A#: moved to A and up to the bagpipe
+    const result = midiFileToMelody(
+      makeMidi([46, 48, 50, 51, 53]),
+      'low.mid',
+      BagpipeTypes.BelarusianTraditionalDuda,
+      10
+    );
+    expect(result.roll.notes.map(([pitch]) => pitch)).toEqual([69, 71, 73, 74, 76]);
+    expect(result.roll.tonic).toBe(10);
+    expect(result.bagpipes.length).toBeGreaterThan(0);
+  });
+
+  it('finds the octave of a tune in A# written high', () => {
+    // A#5 .. F6 in A#
+    const result = midiFileToMelody(
+      makeMidi([82, 84, 86, 87, 89]),
+      'high.mid',
+      BagpipeTypes.BelarusianTraditionalDuda,
+      10
+    );
+    expect(result.roll.notes.map(([pitch]) => pitch)).toEqual([69, 71, 73, 74, 76]);
+    expect(result.bagpipes.length).toBeGreaterThan(0);
   });
 
   it('rejects a file that is not MIDI', () => {
@@ -108,5 +140,15 @@ describe('midiFileToMelody', () => {
     const result = midiFileToMelody(makeMidi([69, 71]), 'a.mid', BagpipeTypes.BelarusianTraditionalDuda, 9);
     expect(result.roll.notes.map(([pitch]) => pitch)).toEqual([69, 71]);
     expect(result.roll.tonic).toBe(9);
+  });
+
+  it('turns ABC into notes for the editor', () => {
+    const result = abcToMelody(
+      'X:1\nT:Abc tune\nM:3/4\nL:1/8\nK:Am\nA2 B2 c2 | d2 e2 c2 |]',
+      BagpipeTypes.BelarusianTraditionalDuda
+    );
+    expect(result.title).toBe('Abc tune');
+    expect(result.roll.timeSignature).toBe('3/4');
+    expect(result.roll.notes.length).toBe(6);
   });
 });

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import styled from 'styled-components';
 import { adminSongsApi, VersionInput } from '../../api/adminSongs';
 import { describeAdminError } from '../../api/adminMelodies';
+import { BpmInput } from './BpmInput';
 import { Song, SongVersion, TimeSignatures, versionLevels } from '../../dataset/songs/interfaces';
 
 const TIME_SIGNATURES: TimeSignatures[] = ['3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '8/8', '9/8', '10/8', '11/8'];
@@ -165,7 +166,7 @@ const VersionCard = ({ song, version, busy, onSave, onDelete, onMakeDefault }: C
       </label>
       <label>
         <span>Tempo (BPM)</span>
-        <input type="number" min={10} max={400} value={form.bpm} onChange={(e) => set('bpm', Number(e.target.value))} />
+        <BpmInput min={10} max={400} value={form.bpm} onChange={(bpm) => set('bpm', bpm)} />
       </label>
       <label>
         <span>Transcribed by</span>

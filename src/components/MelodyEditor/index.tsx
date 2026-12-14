@@ -73,6 +73,7 @@ import {
   ROLL_TIME_SIGNATURES,
   setNoteTiming,
   setTimeSignature,
+  transposeRoll,
   updateNote,
 } from '../../utils/midiUtils/melodyRoll';
 // Installs the roundRect fallback the canvas uses on older browsers
@@ -632,6 +633,26 @@ export const MelodyEditor = () => {
     }
   };
 
+  // Notes this bagpipe has no hole line for: the editor can't show them
+  const hiddenNotes = useMemo(
+    () => roll.notes.filter(([pitch]) => getLaneIndex(lanes, pitch) === -1).length,
+    [roll.notes, lanes]
+  );
+
+  // Moves the whole melody, e.g. to bring a tune from a MIDI file onto the bagpipe
+  const onTranspose = (semitones: number) => {
+    const next = transposeRoll(roll, semitones);
+    if (next === roll) return;
+    setRoll(next);
+    setSelected(null);
+  };
+
+  const onRemoveHidden = () => {
+    if (!window.confirm(t('melodyEditor.confirmRemoveHidden', { count: hiddenNotes }) ?? '')) return;
+    setRoll({ ...roll, notes: roll.notes.filter(([pitch]) => getLaneIndex(lanes, pitch) !== -1) });
+    setSelected(null);
+  };
+
   const onClear = () => {
     if (!window.confirm(t('melodyEditor.confirmClear') ?? '')) return;
     setRoll({ ...roll, notes: [] });
@@ -806,6 +827,18 @@ export const MelodyEditor = () => {
             <div key={warning}>⚠ {warning}</div>
           ))}
         </ConversionBanner>
+      )}
+
+      {loadState === 'ready' && hiddenNotes > 0 && (
+        <HiddenBanner role="status">
+          <span>
+            {t('melodyEditor.hiddenNotes', { count: hiddenNotes, bagpipe: t(`dudas.${bagpipes[bagpipeType].name}`) })}
+          </span>
+          <TransposeButtons onTranspose={onTranspose} />
+          <MuiButton size="small" onClick={onRemoveHidden}>
+            {t('melodyEditor.removeHidden')}
+          </MuiButton>
+        </HiddenBanner>
       )}
 
       <Toolbar>
@@ -992,6 +1025,7 @@ export const MelodyEditor = () => {
         onTempo={(bpm) => setRoll({ ...roll, bpm })}
         melodyKey={getKey(roll, settingsTranspose)}
         onTonic={(tonic) => setRoll({ ...roll, tonic })}
+        onTranspose={onTranspose}
         onClear={onClear}
       />
 
@@ -1016,8 +1050,31 @@ interface SettingsDialogProps {
   // Pitch class (0 = C) of the key the melody is edited in
   melodyKey: number;
   onTonic: (tonic: number) => void;
+  onTranspose: (semitones: number) => void;
   onClear: () => void;
 }
+
+// Moves every note a semitone or an octave down or up
+const TransposeButtons = ({ onTranspose }: { onTranspose: (semitones: number) => void }) => {
+  const { t: translate } = useTranslation('translation');
+  const t = (key: string): string => String(translate(key) ?? '');
+  return (
+    <TransposeGroup role="group" aria-label={t('melodyEditor.transpose')}>
+      <MuiButton size="small" variant="outlined" onClick={() => onTranspose(-12)} title={t('melodyEditor.octaveDown')}>
+        −8va
+      </MuiButton>
+      <MuiButton size="small" variant="outlined" onClick={() => onTranspose(-1)} title={t('melodyEditor.semitoneDown')}>
+        −½
+      </MuiButton>
+      <MuiButton size="small" variant="outlined" onClick={() => onTranspose(1)} title={t('melodyEditor.semitoneUp')}>
+        +½
+      </MuiButton>
+      <MuiButton size="small" variant="outlined" onClick={() => onTranspose(12)} title={t('melodyEditor.octaveUp')}>
+        +8va
+      </MuiButton>
+    </TransposeGroup>
+  );
+};
 
 const SettingsDialog = ({
   open,
@@ -1028,6 +1085,7 @@ const SettingsDialog = ({
   onTempo,
   melodyKey,
   onTonic,
+  onTranspose,
   onClear,
 }: SettingsDialogProps) => {
   const { t: translate } = useTranslation('translation');
@@ -1086,6 +1144,11 @@ const SettingsDialog = ({
         </Field>
         <KeyHint>{t('melodyEditor.keyHint')}</KeyHint>
         <Field>
+          <span>{t('melodyEditor.transpose')}</span>
+          <TransposeButtons onTranspose={onTranspose} />
+        </Field>
+        <KeyHint>{t('melodyEditor.transposeHint')}</KeyHint>
+        <Field>
           <label htmlFor="melody-tempo">{t('melodyEditor.tempo')}</label>
           <TempoInput
             id="melody-tempo"
@@ -1142,6 +1205,31 @@ const Centered = styled.div`
   gap: 1rem;
   padding: 1rem;
   text-align: center;
+`;
+
+const HiddenBanner = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-family: 'Roboto', sans-serif;
+  color: ${mainColors.darkerGray};
+  background: #fff8e1;
+  border-bottom: 1px solid ${mainColors.lightGrey};
+`;
+
+const TransposeGroup = styled.div`
+  display: flex;
+  gap: 4px;
+
+  button {
+    min-width: 44px;
+    padding: 2px 6px;
+    text-transform: none;
+  }
 `;
 
 const ConversionBanner = styled.div`
