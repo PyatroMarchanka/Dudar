@@ -31,6 +31,8 @@ import { SharpNotes } from '../../interfaces';
 import { getTranslationKeyByBagpipeType } from '../../interfaces/enumUtils';
 import { getMelodyError, melodiesApi, reviewStatusOf, UserMelody } from '../../api/melodies';
 import { ReviewBadge } from './ReviewBadge';
+import { MelodyInfoDialog } from './MelodyInfoDialog';
+import { hasInfo } from '../../utils/melodyInfo';
 
 const EXAMPLE_ABC = `X:1
 T:My first tune
@@ -84,6 +86,8 @@ export const MyMelodies = () => {
   const [midiTitle, setMidiTitle] = useState('');
   const [midiSaveError, setMidiSaveError] = useState<string>();
   const [isSavingMidi, setIsSavingMidi] = useState(false);
+  // The details dialog: to edit them, or to check them before sending for review
+  const [infoFor, setInfoFor] = useState<{ melody: UserMelody; mode: 'edit' | 'submit' } | null>(null);
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -119,6 +123,7 @@ export const MyMelodies = () => {
       } else {
         const added = await melodiesApi.addMelody(input);
         setMelodies((list) => [added, ...(list ?? [])]);
+        setInfoFor({ melody: added, mode: 'edit' });
       }
       closeForm();
     } catch (error) {
@@ -153,15 +158,8 @@ export const MyMelodies = () => {
   const replaceMelody = (updated: UserMelody) =>
     setMelodies((list) => (list ?? []).map((melody) => (melody.id === updated.id ? updated : melody)));
 
-  const onSubmitForReview = async (melody: UserMelody) => {
-    if (!window.confirm(t('melodyEditor.confirmSubmit') ?? '')) return;
-    try {
-      replaceMelody(await melodiesApi.submitMelody(melody.id));
-    } catch (error) {
-      console.log(error);
-      window.alert(getMelodyError(error) || t('melodyEditor.submitError') || '');
-    }
-  };
+  // The owner checks the description, lyrics and links before the melody goes to the admins
+  const onSubmitForReview = (melody: UserMelody) => setInfoFor({ melody, mode: 'submit' });
 
   const onWithdraw = async (melody: UserMelody) => {
     try {
@@ -267,6 +265,8 @@ export const MyMelodies = () => {
       const added = await melodiesApi.addMelody({ title: finalMidiTitle, format: 'roll', roll: midiMelody.roll });
       setMelodies((list) => [added, ...(list ?? [])]);
       closeForm();
+      // Straight on to what the tune is, while the user still has it in mind
+      setInfoFor({ melody: added, mode: 'edit' });
     } catch (error) {
       console.log(error);
       setMidiSaveError(getMelodyError(error) || t('melodies.saveError') || undefined);
@@ -594,6 +594,9 @@ export const MyMelodies = () => {
                           >
                             {t('melodies.edit')}
                           </MuiButton>
+                          <MuiButton size="small" onClick={() => setInfoFor({ melody, mode: 'edit' })}>
+                            {hasInfo(melody.info) ? t('melodyInfo.editButton') : t('melodyInfo.addButton')}
+                          </MuiButton>
                           <MuiButton size="small" onClick={() => onDelete(melody)}>
                             {t('melodies.delete')}
                           </MuiButton>
@@ -612,6 +615,18 @@ export const MyMelodies = () => {
           )}
           <Hint>{t('melodies.privacy')}</Hint>
         </SavedSection>
+        {infoFor && (
+          <MelodyInfoDialog
+            open
+            melodyId={infoFor.melody.id}
+            title={infoFor.melody.title}
+            status={reviewStatusOf(infoFor.melody)}
+            info={infoFor.melody.info ?? {}}
+            mode={infoFor.mode}
+            onClose={() => setInfoFor(null)}
+            onSaved={replaceMelody}
+          />
+        )}
       </Content>
     </Container>
   );

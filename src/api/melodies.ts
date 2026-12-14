@@ -8,6 +8,23 @@ import { track } from '../utils/gtm';
 // song catalog. rejected: sent back by an admin.
 export type ReviewStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
+// What the owner tells about their melody. Plain text; an admin checks it
+// and it goes into the catalog song when the melody is approved.
+export interface MelodyLink {
+  type: 'Audio' | 'Video' | 'Other';
+  name: string;
+  url: string;
+}
+
+export interface MelodyInfo {
+  about?: string;
+  lyrics?: string;
+  // A SongTypes value
+  type?: string;
+  transcribedBy?: string;
+  links?: MelodyLink[];
+}
+
 export interface UserMelody {
   id: string;
   title: string;
@@ -16,6 +33,8 @@ export interface UserMelody {
   abc?: string;
   roll?: MelodyRoll;
   reviewStatus?: ReviewStatus;
+  // Only for the owner and admins
+  info?: MelodyInfo;
   // Only in the owner's own list
   submittedAt?: string;
   reviewedAt?: string;
@@ -52,6 +71,13 @@ export const melodiesApi = {
   updateMelody: async (id: string, melody: MelodyInput): Promise<UserMelody> => {
     const res = await userClient.put<UserMelody>(`${links.melodies}/${encodeURIComponent(id)}`, melody, withAuth());
     track('melody_save', { is_new: false });
+    return res.data;
+  },
+
+  // Description, lyrics, type and links. Saving them on an approved melody sends it back to draft.
+  updateMelodyInfo: async (id: string, info: MelodyInfo): Promise<UserMelody> => {
+    const res = await userClient.put<UserMelody>(`${links.melodies}/${encodeURIComponent(id)}/info`, info, withAuth());
+    track('melody_info_save');
     return res.data;
   },
 

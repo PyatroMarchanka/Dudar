@@ -521,5 +521,37 @@
     "noMatch": "What was played does not match the notes of the {{bagpipe}}. Check the bagpipe type and play closer to the microphone.",
     "fewNotes": "Fewer than 3 notes were heard.",
     "partialMatch": "Some of the sound did not match the bagpipe’s notes, so check the result carefully."
+  },
+  "melodyInfo": {
+    "title": "About \"{{title}}\"",
+    "submitTitle": "Send \"{{title}}\" for review",
+    "hint": "Tell others about this melody. An admin checks it and it is shown with the melody when it is added to the song list.",
+    "backToDraft": "This melody was already reviewed. Saving new details moves it back to draft, and you can send it for review again.",
+    "type": "Type of melody",
+    "typeNotSet": "Not chosen",
+    "about": "Description",
+    "aboutPlaceholder": "Where the tune comes from, who played it, when it is played…",
+    "lyrics": "Lyrics",
+    "transcribedBy": "Transcribed by",
+    "transcribedByHint": "Who wrote down the notes, if not you",
+    "links": "Links",
+    "linksHint": "Recordings or pages about this tune: YouTube, SoundCloud, an archive.",
+    "linkType": "Type",
+    "linkTypes": {
+      "Video": "Video",
+      "Audio": "Audio",
+      "Other": "Other"
+    },
+    "linkUrl": "Link",
+    "linkName": "Name (optional)",
+    "addLink": "Add a link",
+    "removeLink": "Remove the link",
+    "badLink": "Not a web link. Use a full address like https://www.youtube.com/…",
+    "save": "Save",
+    "saveAndSubmit": "Send for review",
+    "saveError": "Could not save the details",
+    "loadError": "Could not load the saved details",
+    "addButton": "Add info",
+    "editButton": "Info"
   }
 }

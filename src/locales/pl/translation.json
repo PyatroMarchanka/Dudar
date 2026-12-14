@@ -525,5 +525,37 @@
     "noMatch": "To, co zagrano, nie pasuje do nut instrumentu: {{bagpipe}}. Sprawdź typ dud i graj bliżej mikrofonu.",
     "fewNotes": "Usłyszano mniej niż 3 nuty.",
     "partialMatch": "Część dźwięku nie pasowała do nut dud, więc dokładnie sprawdź wynik."
+  },
+  "melodyInfo": {
+    "title": "O utworze „{{title}}”",
+    "submitTitle": "Wyślij „{{title}}” do sprawdzenia",
+    "hint": "Opowiedz o tej melodii. Administrator sprawdzi opis, a po dodaniu melodii do listy utworów będzie on widoczny razem z nią.",
+    "backToDraft": "Ta melodia była już sprawdzona. Zapisanie nowych informacji zmieni ją z powrotem w szkic, a potem możesz ją znów wysłać do sprawdzenia.",
+    "type": "Rodzaj melodii",
+    "typeNotSet": "Nie wybrano",
+    "about": "Opis",
+    "aboutPlaceholder": "Skąd pochodzi melodia, kto ją grał, kiedy się ją gra…",
+    "lyrics": "Tekst piosenki",
+    "transcribedBy": "Zapis nut",
+    "transcribedByHint": "Kto zapisał nuty, jeśli nie ty",
+    "links": "Linki",
+    "linksHint": "Nagrania lub strony o tej melodii: YouTube, SoundCloud, archiwum.",
+    "linkType": "Rodzaj",
+    "linkTypes": {
+      "Video": "Wideo",
+      "Audio": "Audio",
+      "Other": "Inne"
+    },
+    "linkUrl": "Link",
+    "linkName": "Nazwa (opcjonalnie)",
+    "addLink": "Dodaj link",
+    "removeLink": "Usuń link",
+    "badLink": "To nie jest link do strony. Wpisz pełny adres, np. https://www.youtube.com/…",
+    "save": "Zapisz",
+    "saveAndSubmit": "Wyślij do sprawdzenia",
+    "saveError": "Nie udało się zapisać informacji",
+    "loadError": "Nie udało się wczytać zapisanych informacji",
+    "addButton": "Dodaj opis",
+    "editButton": "Opis"
   }
 }

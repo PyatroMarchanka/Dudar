@@ -98,6 +98,7 @@ import { useHistory as useUndoHistory } from './useHistory';
 import { auditionNote, LoopRange, usePreview } from './usePreview';
 import { transposeNoteWithOctave } from '../../utils/midiUtils';
 import { pitchClassOf } from '../MusicSheets/mode';
+import { MelodyInfoDialog } from '../MyMelodies/MelodyInfoDialog';
 import { currentBrand } from '../../brand';
 import { keyForInstrument } from '../../utils/instrumentKey';
 
@@ -204,6 +205,8 @@ export const MelodyEditor = () => {
   };
   const [isSaving, setIsSaving] = useState(false);
   const [reviewStatus, setReviewStatus] = useState<ReviewStatus>('draft');
+  // Submit first asks for the melody's description, lyrics and links
+  const [submitOpen, setSubmitOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [titleError, setTitleError] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -654,20 +657,8 @@ export const MelodyEditor = () => {
           ? 'approved'
           : 'submit';
 
-  const onSubmitForReview = async () => {
-    if (!id) return;
-    if (!window.confirm(t('melodyEditor.confirmSubmit'))) return;
-    setIsSaving(true);
-    try {
-      const submitted = await melodiesApi.submitMelody(id);
-      setReviewStatus(reviewStatusOf(submitted));
-      setMessage(t('melodyEditor.submitted'));
-    } catch (error) {
-      console.log(error);
-      setMessage(getMelodyError(error) || t('melodyEditor.submitError'));
-    } finally {
-      setIsSaving(false);
-    }
+  const onSubmitForReview = () => {
+    if (id) setSubmitOpen(true);
   };
 
   // Notes this bagpipe has no hole line for: the editor can't show them
@@ -1077,6 +1068,21 @@ export const MelodyEditor = () => {
         onTranspose={onTranspose}
         onClear={onClear}
       />
+
+      {id && submitOpen && (
+        <MelodyInfoDialog
+          open
+          melodyId={id}
+          title={title}
+          status={reviewStatus}
+          mode="submit"
+          onClose={() => setSubmitOpen(false)}
+          onSaved={(submitted) => {
+            setReviewStatus(reviewStatusOf(submitted));
+            setMessage(t('melodyEditor.submitted'));
+          }}
+        />
+      )}
 
       <Snackbar
         open={!!message}
