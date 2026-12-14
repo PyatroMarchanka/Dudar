@@ -26,11 +26,11 @@ export const QuestionForm = ({ color = mainColors.orange, variant = 'plain', onS
   const [emailTouched, setEmailTouched] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const [sentTo, setSentTo] = useState('');
+  // The hero shows only a button until the visitor opens the form
+  const [isOpen, setIsOpen] = useState(variant !== 'hero');
 
   const trimmedEmail = email.trim();
   const emailError = trimmedEmail !== '' && !isValidEmail(trimmedEmail);
-  // The hero shows only the message box until the visitor starts writing
-  const expanded = variant === 'plain' || message !== '' || name !== '' || email !== '';
 
   const submit = async (e: React.FormEvent | React.MouseEvent) => {
     e.preventDefault();
@@ -57,10 +57,27 @@ export const QuestionForm = ({ color = mainColors.orange, variant = 'plain', onS
     }
   };
 
+  if (!isOpen) {
+    return (
+      <OpenButton type="button" onClick={() => setIsOpen(true)} aria-expanded={false}>
+        {t('feedback.ask')}
+      </OpenButton>
+    );
+  }
+
+  const closeButton = variant === 'hero' && (
+    <button type="button" className="close" aria-label={t('feedback.close') as string} onClick={() => setIsOpen(false)}>
+      ×
+    </button>
+  );
+
   if (status === 'sent') {
     return (
       <Card className={variant}>
-        <Typography className="sent">{sentTo ? t('feedback.sentWithEmail', { email: sentTo }) : t('feedback.sent')}</Typography>
+        {closeButton}
+        <Typography className="sent">
+          {sentTo ? t('feedback.sentWithEmail', { email: sentTo }) : t('feedback.sent')}
+        </Typography>
         <Button color={color} onClick={() => setStatus('idle')}>
           {t('feedback.sendAnother')}
         </Button>
@@ -70,6 +87,7 @@ export const QuestionForm = ({ color = mainColors.orange, variant = 'plain', onS
 
   return (
     <Card className={variant} as="form" onSubmit={submit} noValidate>
+      {closeButton}
       {variant === 'hero' && (
         <>
           <Typography variant="h3" className="title">
@@ -81,7 +99,8 @@ export const QuestionForm = ({ color = mainColors.orange, variant = 'plain', onS
       <TextField
         fullWidth
         multiline
-        minRows={expanded ? 3 : 2}
+        minRows={3}
+        autoFocus={variant === 'hero'}
         maxRows={10}
         variant="outlined"
         size="small"
@@ -90,53 +109,51 @@ export const QuestionForm = ({ color = mainColors.orange, variant = 'plain', onS
         value={message}
         onChange={(e) => setMessage(e.target.value.slice(0, 3000))}
       />
-      {expanded && (
-        <>
-          <div className="row">
-            <TextField
-              fullWidth
-              variant="outlined"
-              size="small"
-              id={`question-${variant}-name`}
-              label={t('feedback.nameOptional')}
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value.slice(0, 100))}
-            />
-            <TextField
-              fullWidth
-              variant="outlined"
-              size="small"
-              type="email"
-              id={`question-${variant}-email`}
-              label={t('feedback.emailOptional')}
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value.slice(0, 254))}
-              onBlur={() => setEmailTouched(true)}
-              error={emailTouched && emailError}
-              helperText={emailTouched && emailError ? t('feedback.invalidEmail') : t('feedback.emailHint')}
-            />
-          </div>
-          {/* Hidden from people; bots that fill every field are dropped by the server */}
-          <input
-            className="website"
-            type="text"
-            name="website"
-            tabIndex={-1}
-            autoComplete="off"
-            aria-hidden="true"
-            value={website}
-            onChange={(e) => setWebsite(e.target.value)}
+      <>
+        <div className="row">
+          <TextField
+            fullWidth
+            variant="outlined"
+            size="small"
+            id={`question-${variant}-name`}
+            label={t('feedback.nameOptional')}
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value.slice(0, 100))}
           />
-          {(status === 'error' || status === 'tooMany') && (
-            <Typography className="error">{t(status === 'tooMany' ? 'feedback.tooMany' : 'feedback.error')}</Typography>
-          )}
-          <Button color={color} disabled={!message.trim() || status === 'sending'} onClick={submit}>
-            {status === 'sending' ? t('feedback.sending') : t('feedback.send')}
-          </Button>
-        </>
-      )}
+          <TextField
+            fullWidth
+            variant="outlined"
+            size="small"
+            type="email"
+            id={`question-${variant}-email`}
+            label={t('feedback.emailOptional')}
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value.slice(0, 254))}
+            onBlur={() => setEmailTouched(true)}
+            error={emailTouched && emailError}
+            helperText={emailTouched && emailError ? t('feedback.invalidEmail') : t('feedback.emailHint')}
+          />
+        </div>
+        {/* Hidden from people; bots that fill every field are dropped by the server */}
+        <input
+          className="website"
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
+        {(status === 'error' || status === 'tooMany') && (
+          <Typography className="error">{t(status === 'tooMany' ? 'feedback.tooMany' : 'feedback.error')}</Typography>
+        )}
+        <Button color={color} disabled={!message.trim() || status === 'sending'} onClick={submit}>
+          {status === 'sending' ? t('feedback.sending') : t('feedback.send')}
+        </Button>
+      </>
     </Card>
   );
 };
@@ -151,6 +168,7 @@ const Card = styled.div`
   text-align: left;
 
   &.hero {
+    position: relative;
     max-width: 560px;
     margin: 28px auto 0;
     padding: 20px;
@@ -158,6 +176,19 @@ const Card = styled.div`
     color: ${mainColors.darkerGray};
     border-radius: 12px;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .close {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+    border: 0;
+    background: none;
+    font-size: 28px;
+    line-height: 1;
+    color: ${mainColors.darkerGray};
+    cursor: pointer;
+    padding: 4px;
   }
 
   .title {
@@ -203,5 +234,24 @@ const Card = styled.div`
 
   button {
     margin: 0;
+  }
+`;
+
+// A secondary button under Get Started: outlined, so Get Started stays the main action
+const OpenButton = styled.button`
+  margin: 20px auto 0;
+  padding: 12px 24px;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: white;
+  background: rgba(0, 0, 0, 0.25);
+  border: 2px solid white;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.2);
   }
 `;

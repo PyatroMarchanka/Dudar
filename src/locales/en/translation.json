@@ -142,7 +142,8 @@
     "sentWithEmail": "Sent! I'll answer to {{email}}.",
     "error": "Could not send. Please try again later.",
     "tooMany": "Too many messages. Please try again later.",
-    "sendAnother": "Write another"
+    "sendAnother": "Write another",
+    "close": "Close"
   },
   "onboarding": {
     "nextStep": "Next step",
