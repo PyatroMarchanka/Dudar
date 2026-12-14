@@ -142,7 +142,8 @@
     "sentWithEmail": "Wysłano! Odpowiem na {{email}}.",
     "error": "Nie udało się wysłać. Spróbuj później.",
     "tooMany": "Za dużo wiadomości. Spróbuj później.",
-    "sendAnother": "Napisz jeszcze"
+    "sendAnother": "Napisz jeszcze",
+    "close": "Zamknij"
   },
   "onboarding": {
     "nextStep": "Następny krok",
