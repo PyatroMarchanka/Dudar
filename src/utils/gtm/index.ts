@@ -19,6 +19,7 @@ export type AnalyticsEvent =
   | 'login'
   | 'melody_save'
   | 'melody_submit'
+  | 'melody_info_save'
   | 'pwa_install'
   | 'sheet_pdf_download';
 

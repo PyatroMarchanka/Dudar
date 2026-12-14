@@ -1,7 +1,7 @@
 import { links } from './links';
 import { userClient } from './user';
 import { withAuth } from './utils';
-import { MelodyInput, ReviewStatus, UserMelody } from './melodies';
+import { MelodyInfo, MelodyInput, MelodyLink, ReviewStatus, UserMelody } from './melodies';
 import { Song } from '../dataset/songs/interfaces';
 
 // A melody as an admin sees it: with who added, reviewed and last edited it
@@ -37,7 +37,9 @@ export interface CatalogFields {
   originalTempo: number;
   labels: string[];
   about?: string;
+  lyrycs?: string;
   transcribedBy?: string;
+  links?: MelodyLink[];
 }
 
 // Approving as a version of a song already in the catalog: only the version's own fields
@@ -51,6 +53,7 @@ export interface VersionFields {
   // Catalog convention: double the real BPM
   originalTempo: number;
   transcribedBy?: string;
+  links?: MelodyLink[];
 }
 
 // Approving writes the catalog song and clears the song caches: give it more time than the usual 10 s
@@ -96,6 +99,12 @@ export const adminMelodiesApi = {
 
   update: async (id: string, melody: MelodyInput): Promise<AdminMelody> => {
     const res = await userClient.put<AdminMelody>(url(id), melody, withAuth());
+    return res.data;
+  },
+
+  // Correct what the owner wrote about the melody, without approving it
+  updateInfo: async (id: string, info: MelodyInfo): Promise<AdminMelody> => {
+    const res = await userClient.put<AdminMelody>(url(id, '/info'), info, withAuth());
     return res.data;
   },
 
