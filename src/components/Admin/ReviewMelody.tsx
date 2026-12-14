@@ -12,6 +12,7 @@ import { abcToMidi } from '../../utils/midiUtils';
 import { findBagpipesForMelody } from '../../utils/midiUtils/catalogMelody';
 import { ReviewBadge } from '../MyMelodies/ReviewBadge';
 import { REVIEW_CHANGED_EVENT } from './AdminMenu';
+import { BpmInput } from './BpmInput';
 
 const TIME_SIGNATURES: TimeSignatures[] = ['3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '8/8', '9/8', '10/8', '11/8'];
 const DEFAULT_BPM = 100;
@@ -421,13 +422,7 @@ export const ReviewMelody = () => {
         </Field>
         <Field>
           <span>Tempo (BPM)</span>
-          <input
-            type="number"
-            min={20}
-            max={400}
-            value={form.bpm}
-            onChange={(e) => setField('bpm', Number(e.target.value))}
-          />
+          <BpmInput min={20} max={400} value={form.bpm} onChange={(bpm) => setField('bpm', bpm)} />
         </Field>
         {form.mode === 'song' && (
           <Field>
