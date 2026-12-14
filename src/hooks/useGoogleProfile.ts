@@ -4,7 +4,8 @@ import { defaultUser, User, UserSettings } from "../interfaces/user";
 import { useChangeLanguage } from "../locales";
 import { userApi } from "../api/user";
 import { loadUserProfile } from "../api/appData";
-import { isFluteBrand } from "../brand";
+import { isFluteBrand, isFluteInstrument } from "../brand";
+import { clearSharedBagpipe, sharedBagpipe } from "../utils/sharedBagpipe";
 import { BagpipeTypes, Languages } from "../interfaces";
 import { fallbackLanguage } from "../i18n";
 import { getUserLanguage } from "../constants/localStorage";
@@ -87,6 +88,17 @@ export const useGoogleProfile = () => {
     }
   };
 
+  // A shared link's instrument wins over the saved one, and a signed-in user keeps it
+  const applySharedBagpipe = (data?: User) => {
+    const shared = sharedBagpipe();
+    if (!shared) return;
+    clearSharedBagpipe();
+    setBagpipeType(shared);
+    if (data && data.settings.bagpipeType !== shared && !isFluteInstrument(shared)) {
+      userApi.updateUserSettings({ bagpipeType: shared }).catch(() => {});
+    }
+  };
+
   const fetchUserProfile = async () => {
     const request = loadUserProfile();
     if (request === appliedProfileRequest) {
@@ -109,6 +121,7 @@ export const useGoogleProfile = () => {
 
         setAllUserData({ ...defaultUser, settings });
       }
+      applySharedBagpipe(data);
     } catch (err) {
       console.log(err);
     } finally {
