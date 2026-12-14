@@ -1,5 +1,5 @@
 import { MenuItem, Select } from "@material-ui/core";
-import React, { useContext, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { store } from "../../../context";
 import { MidiPlayer } from "../../../utils/MidiPlayer";
 import { useSelectStyles } from "../../global/selectStyles";
@@ -38,6 +38,8 @@ const Transpose = ({ midiPlayer }: Props) => {
   };
 
   const [value, setValue] = useState<number>(transpose);
+  // The key also changes from elsewhere, e.g. when switching to a bagpipe with few keys
+  useEffect(() => setValue(transpose), [transpose]);
   const selectClasses = useSelectStyles();
 
   const options = useMemo(
