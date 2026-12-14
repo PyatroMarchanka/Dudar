@@ -13,14 +13,19 @@ import { findBagpipesForMelody } from '../../utils/midiUtils/catalogMelody';
 import { ReviewBadge } from '../MyMelodies/ReviewBadge';
 import { REVIEW_CHANGED_EVENT } from './AdminMenu';
 import { BpmInput } from './BpmInput';
+import { LinksEditor } from './LinksEditor';
+import { MelodyInfo, MelodyLink } from '../../api/melodies';
+import { cleanUrl, isEmptyLink } from '../../utils/melodyInfo';
 
 const TIME_SIGNATURES: TimeSignatures[] = ['3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '8/8', '9/8', '10/8', '11/8'];
 const DEFAULT_BPM = 100;
 
 // The approve form, in real BPM; sent as the catalog's double tempo
 // Bagpipes aren't in it: they are found from the melody's notes
-type CatalogForm = Omit<CatalogFields, 'originalTempo' | 'bagpipesToPlay'> & {
+type CatalogForm = Omit<CatalogFields, 'originalTempo' | 'bagpipesToPlay' | 'links' | 'lyrycs'> & {
   bpm: number;
+  lyrycs: string;
+  links: MelodyLink[];
   // "version": add it as a version of the song `versionOf` instead of a song of its own
   mode: 'song' | 'version';
   versionOf: string;
@@ -47,8 +52,55 @@ const readMelody = (melody: AdminMelody): { timeSignature: string; bpm: number }
   }
 };
 
-// Prefilled from the catalog song of an earlier approval, otherwise from the melody
+// Links as the server takes them: no empty rows, normalized URLs, or the first bad one
+const cleanLinks = (links: MelodyLink[]): MelodyLink[] | string => {
+  const clean: MelodyLink[] = [];
+  for (const link of links) {
+    if (isEmptyLink(link)) continue;
+    const url = cleanUrl(link.url);
+    if (!url) return link.url;
+    clean.push({ type: link.type, name: link.name.trim(), url });
+  }
+  return clean;
+};
+
+const copyLinks = (links?: { type: string; name: string; url: string }[]): MelodyLink[] =>
+  (links ?? []).map((link) => ({ type: link.type as MelodyLink['type'], name: link.name ?? '', url: link.url ?? '' }));
+
+// What the author wrote, in a few words, for the facts list
+const describeInfo = (info?: MelodyInfo) =>
+  [
+    info?.type && 'type',
+    info?.about && 'description',
+    info?.lyrics && 'lyrics',
+    info?.transcribedBy && 'transcribed by',
+    info?.links?.length && `${info.links.length} link${info.links.length > 1 ? 's' : ''}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+// Prefilled from what the author wrote, then from the catalog song of an
+// earlier approval, then from the melody's notes
 const initialForm = (melody: AdminMelody, song: Song | null): CatalogForm => {
+  const info = melody.info ?? {};
+  return withInfo(baseForm(melody, song), info, song, melody);
+};
+
+const withInfo = (form: CatalogForm, info: MelodyInfo, song: Song | null, melody: AdminMelody): CatalogForm => {
+  const version = melody.catalogVersionId
+    ? song?.versions?.find((item) => item._id === melody.catalogVersionId)
+    : undefined;
+  return {
+    ...form,
+    type: info.type ?? form.type,
+    about: info.about ?? form.about,
+    lyrycs: info.lyrics ?? song?.lyrycs ?? '',
+    transcribedBy: info.transcribedBy ?? form.transcribedBy,
+    links: copyLinks(info.links ?? (version ? version.links : song?.links)),
+  };
+};
+
+const baseForm = (melody: AdminMelody, song: Song | null): CatalogForm => {
   const version = melody.catalogVersionId
     ? song?.versions?.find((item) => item._id === melody.catalogVersionId)
     : undefined;
@@ -69,6 +121,8 @@ const initialForm = (melody: AdminMelody, song: Song | null): CatalogForm => {
       labels: song.labels ?? [],
       about: song.about ?? '',
       transcribedBy: version.transcribedBy ?? melody.ownerName ?? '',
+      lyrycs: '',
+      links: [],
     };
   }
   if (song) {
@@ -81,6 +135,8 @@ const initialForm = (melody: AdminMelody, song: Song | null): CatalogForm => {
       labels: song.labels ?? [],
       about: song.about ?? '',
       transcribedBy: song.transcribedBy ?? melody.ownerName ?? '',
+      lyrycs: '',
+      links: [],
     };
   }
   const { timeSignature, bpm } = readMelody(melody);
@@ -93,6 +149,8 @@ const initialForm = (melody: AdminMelody, song: Song | null): CatalogForm => {
     labels: [],
     about: '',
     transcribedBy: melody.ownerName ?? '',
+    lyrycs: '',
+    links: [],
   };
 };
 
@@ -202,9 +260,14 @@ export const ReviewMelody = () => {
       setMessage('Choose the song this is a version of');
       return;
     }
+    const links = cleanLinks(form.links);
+    if (typeof links === 'string') {
+      setMessage(`Not a valid web link: ${links}`);
+      return;
+    }
     run(
       async () => {
-        const { bpm, mode, versionOf, versionLabel, versionAuthor, versionLevel, ...fields } = form;
+        const { bpm, mode, versionOf, versionLabel, versionAuthor, versionLevel, links: _links, ...fields } = form;
         const { melody: approved } = await adminMelodiesApi.approve(
           melody.id,
           mode === 'version'
@@ -216,10 +279,13 @@ export const ReviewMelody = () => {
                 timeSignature: fields.timeSignature,
                 originalTempo: Math.round(bpm * 2),
                 transcribedBy: fields.transcribedBy?.trim() || undefined,
+                links,
                 comment: comment.trim() || undefined,
               }
             : {
                 ...fields,
+                lyrycs: fields.lyrycs.trim() || undefined,
+                links,
                 bagpipesToPlay,
                 originalTempo: Math.round(bpm * 2),
                 comment: comment.trim() || undefined,
@@ -234,6 +300,26 @@ export const ReviewMelody = () => {
           ? 'Catalog song updated'
           : 'Approved and added to the catalog'
     );
+  };
+
+  // Correct the author's details without deciding yet
+  const onSaveInfo = () => {
+    const links = cleanLinks(form.links);
+    if (typeof links === 'string') {
+      setMessage(`Not a valid web link: ${links}`);
+      return;
+    }
+    run(async () => {
+      setMelody(
+        await adminMelodiesApi.updateInfo(melody.id, {
+          type: form.type,
+          about: form.about?.trim() || undefined,
+          lyrics: form.lyrycs.trim() || undefined,
+          transcribedBy: form.transcribedBy?.trim() || undefined,
+          links,
+        })
+      );
+    }, 'Details saved');
   };
 
   const onReject = () => {
@@ -287,6 +373,11 @@ export const ReviewMelody = () => {
           {melody.lastEditedBy && melody.lastEditedBy !== melody.ownerId && (
             <li>Last edited by {melody.lastEditedByName ?? 'an admin'}</li>
           )}
+          <li>
+            {melody.info && describeInfo(melody.info)
+              ? `The author added: ${describeInfo(melody.info)} (in the form below)`
+              : 'The author added no description or links'}
+          </li>
           {melody.catalogSongId && (
             <li>
               In the catalog{melody.catalogVersionId ? ' as a version' : ''}:{' '}
@@ -450,11 +541,35 @@ export const ReviewMelody = () => {
           />
         </Field>
         {form.mode === 'song' && (
-          <Field>
-            <span>About</span>
-            <textarea rows={3} value={form.about} onChange={(e) => setField('about', e.target.value)} />
-          </Field>
+          <>
+            <Field>
+              <span>About</span>
+              <textarea rows={5} value={form.about} onChange={(e) => setField('about', e.target.value)} />
+            </Field>
+            <Field>
+              <span>Lyrics</span>
+              <textarea rows={6} value={form.lyrycs} onChange={(e) => setField('lyrycs', e.target.value)} />
+            </Field>
+          </>
         )}
+        <LinksEditor
+          key={`${melody.id}-${melody.updatedAt}`}
+          links={form.links.map((link) => ({ ...link })) as any}
+          updateLinks={(links) => setField('links', copyLinks(links))}
+        />
+        {form.links.some((link) => !isEmptyLink(link) && !cleanUrl(link.url)) && (
+          <ErrorText>A link is not a valid web address (only http and https links to public sites).</ErrorText>
+        )}
+        <Row>
+          <button disabled={busy} onClick={onSaveInfo}>
+            Save details without approving
+          </button>
+        </Row>
+        <Muted>
+          {form.mode === 'song'
+            ? 'Type, about, lyrics, transcribed by and links go into the catalog song when you approve.'
+            : 'Transcribed by and links go into the version when you approve.'}
+        </Muted>
       </Section>
 
       <Section>

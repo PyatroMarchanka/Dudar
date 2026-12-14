@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Tone from 'tone';
 import { BagpipeTypes } from '../../interfaces';
 import { prepareAudioForPlayback } from '../../utils/audioContext';
-import { getRollEnd, MelodyRoll, RollNote } from '../../utils/midiUtils/melodyRoll';
+import { CLICK_ACCENT, getClicks, getRollEnd, MelodyRoll, RollNote } from '../../utils/midiUtils/melodyRoll';
 import { loadSampler, playNoteFor, stopAllNotes } from '../../utils/midiUtils/sampler';
 
 // Notes are handed to the audio clock a little ahead, so Stop never leaves
@@ -15,13 +15,30 @@ const START_DELAY_SEC = 0.1;
 // [from, to) in ticks
 export type LoopRange = [number, number];
 
+const CLICK_VOLUME_DB = -8;
+
+let clickSynth: Tone.Synth | null = null;
+const getClickSynth = () => {
+  if (!clickSynth) {
+    clickSynth = new Tone.Synth({
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 },
+    }).toDestination();
+    clickSynth.volume.value = CLICK_VOLUME_DB;
+  }
+  return clickSynth;
+};
+
 export const pitchToNoteName = (pitch: number, transpose: number) => Tone.Frequency(pitch + transpose, 'midi').toNote();
 
 // Plays the melody in the editor with the bagpipe's samples and reports where
 // the playhead is (in ticks, null when stopped), without the full player.
-export const usePreview = (roll: MelodyRoll, transpose: number) => {
+// With `metronome` on, a click sounds on every beat; it can be switched while playing.
+export const usePreview = (roll: MelodyRoll, transpose: number, metronome = false) => {
   const [playheadTick, setPlayheadTick] = useState<number | null>(null);
   const stopRef = useRef<() => void>(() => {});
+  const metronomeRef = useRef(metronome);
+  metronomeRef.current = metronome;
 
   const stop = useCallback(() => stopRef.current(), []);
 
@@ -47,11 +64,12 @@ export const usePreview = (roll: MelodyRoll, transpose: number) => {
       const endTick = Math.max(getRollEnd(roll), ...notes.map((note) => note[1] + note[2]));
       const startTime = Tone.now() + START_DELAY_SEC;
       // When looping, the notes of the looped part, cut at its end
+      const timeline = [...notes, ...getClicks(roll, endTick)].sort((a, b) => a[1] - b[1]);
       const queue = loopRange
-        ? notes
+        ? timeline
             .filter((note) => note[1] >= loopRange[0] && note[1] < loopRange[1])
             .map((note): RollNote => [note[0], note[1], Math.min(note[2], loopRange[1] - note[1])])
-        : notes;
+        : timeline;
       const loopTicks = loopRange ? loopRange[1] - loopRange[0] : 0;
       // The first time through starts at fromTick, later ones at the start of the loop
       let pass = 0;
@@ -72,7 +90,11 @@ export const usePreview = (roll: MelodyRoll, transpose: number) => {
           const [pitch, tick, duration] = queue[next];
           const time = startTime + (tick - fromTick + pass * loopTicks) * secondsPerTick;
           if (time > horizon) return;
-          playNoteFor(bagpipeType, pitchToNoteName(pitch, transpose), time, duration * secondsPerTick);
+          if (pitch >= 0) {
+            playNoteFor(bagpipeType, pitchToNoteName(pitch, transpose), time, duration * secondsPerTick);
+          } else if (metronomeRef.current) {
+            getClickSynth().triggerAttackRelease(pitch === CLICK_ACCENT ? 'E6' : 'A5', 0.03, time);
+          }
           next++;
         }
       };
