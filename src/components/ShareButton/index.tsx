@@ -10,6 +10,7 @@ import { mainColors, theme } from '../../utils/theme';
 import { Icon } from '../global/Icon';
 import { versionSearch } from '../../dataset/songs/versions';
 import { track } from '../../utils/gtm';
+import { withBagpipeParam } from '../../utils/sharedBagpipe';
 
 const COPIED_RESET_MS = 1500;
 
@@ -17,13 +18,15 @@ interface Props {
   // Share this link and title instead of the open catalog song
   url?: string;
   title?: string;
+  // Add the sender's instrument to the link (off for pages that don't play anything)
+  withBagpipe?: boolean;
 }
 
 // Share icon for the open song: copy its link, the native share sheet or a messenger
-export const ShareButton = ({ url: customUrl, title: customTitle }: Props) => {
+export const ShareButton = ({ url: customUrl, title: customTitle, withBagpipe = true }: Props) => {
   const { t } = useTranslation('translation');
   const {
-    state: { activeSong },
+    state: { activeSong, bagpipeType },
   } = useContext(store);
   const songTitle = useSongTitle();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -40,7 +43,10 @@ export const ShareButton = ({ url: customUrl, title: customTitle }: Props) => {
 
   if (!customUrl && !activeSong) return null;
 
-  const url = customUrl ?? `${window.location.origin}${routes.app}/${routes.play}/${activeSong?.id}${versionSearch(activeSong?.activeVersionId)}`;
+  const baseUrl =
+    customUrl ??
+    `${window.location.origin}${routes.app}/${routes.play}/${activeSong?.id}${versionSearch(activeSong?.activeVersionId)}`;
+  const url = withBagpipe && bagpipeType ? withBagpipeParam(baseUrl, bagpipeType) : baseUrl;
   const title = customTitle ?? songTitle ?? activeSong?.name ?? '';
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const label = t('share.share');

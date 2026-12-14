@@ -305,7 +305,7 @@ const ArticlePage: React.FC = () => {
             onChange={openLanguage}
           />
           <Box display="flex" alignItems="center">
-            <ShareButton url={`${window.location.origin}${canonicalPath}`} title={currentTranslation.title} />
+            <ShareButton url={`${window.location.origin}${canonicalPath}`} title={currentTranslation.title} withBagpipe={false} />
             {userData?.isAdmin && (
               <Link to={`${routes.articleUpdate}/${post.slug}`} style={{ textDecoration: 'none' }}>
                 <IconButton>
