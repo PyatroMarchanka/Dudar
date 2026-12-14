@@ -6,6 +6,7 @@ import { userApi } from "../api/user";
 import { loadUserProfile } from "../api/appData";
 import { isFluteBrand, isFluteInstrument } from "../brand";
 import { clearSharedBagpipe, sharedBagpipe } from "../utils/sharedBagpipe";
+import { keyForInstrument } from "../utils/instrumentKey";
 import { BagpipeTypes, Languages } from "../interfaces";
 import { fallbackLanguage } from "../i18n";
 import { getUserLanguage } from "../constants/localStorage";
@@ -94,8 +95,16 @@ export const useGoogleProfile = () => {
     if (!shared) return;
     clearSharedBagpipe();
     setBagpipeType(shared);
-    if (data && data.settings.bagpipeType !== shared && !isFluteInstrument(shared)) {
-      userApi.updateUserSettings({ bagpipeType: shared }).catch(() => {});
+    const transpose = (isFluteBrand ? data?.settings.fluteTranspose : data?.settings.transpose) ?? 0;
+    const key = keyForInstrument(shared, transpose);
+    if (key !== transpose) {
+      setTranspose(key);
+    }
+    const changes: Partial<UserSettings> = {};
+    if (data?.settings.bagpipeType !== shared) changes.bagpipeType = shared;
+    if (key !== transpose) changes.transpose = key;
+    if (data && Object.keys(changes).length && !isFluteInstrument(shared)) {
+      userApi.updateUserSettings(changes).catch(() => {});
     }
   };
 
