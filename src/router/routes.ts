@@ -26,5 +26,6 @@ export const routes = {
   songs: "/songs",
   melodies: "/melodies",
   melodyEditor: "/melodies/editor",
+  melodyRecognize: "/melodies/recognize",
   contacts: "/contacts",
 };

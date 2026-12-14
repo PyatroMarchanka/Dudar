@@ -5,7 +5,7 @@ import { SongEditor } from './SongEditor';
 import { SongList } from './SongList';
 import { AdminMenu } from './AdminMenu';
 import { ReviewList } from './ReviewList';
-import { RecognizeMelody } from './RecognizeMelody';
+import { RecognizeMelody } from '../RecognizeMelody/RecognizeMelody';
 import { ReviewMelody } from './ReviewMelody';
 import { Navbar } from '../global/Navbar';
 import { store } from '../../context';

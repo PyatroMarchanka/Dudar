@@ -6,6 +6,7 @@ import { Button as MuiButton, CircularProgress, IconButton, TextField, Typograph
 import CreateIcon from '@material-ui/icons/Create';
 import MusicNoteIcon from '@material-ui/icons/MusicNote';
 import TextFieldsIcon from '@material-ui/icons/TextFields';
+import MicIcon from '@material-ui/icons/Mic';
 import CloseIcon from '@material-ui/icons/Close';
 import { Navbar } from '../global/Navbar';
 import { ShareButton } from '../ShareButton';
@@ -357,6 +358,18 @@ export const MyMelodies = () => {
               </MuiButton>
             </OptionAction>
           </Option>
+          <Option>
+            <OptionIcon>
+              <MicIcon />
+            </OptionIcon>
+            <OptionTitle>{t('melodies.optionRecognize')}</OptionTitle>
+            <OptionText>{t('melodies.recognizeHint')}</OptionText>
+            <OptionAction>
+              <MuiButton variant="outlined" onClick={() => history.push(routes.melodyRecognize)}>
+                {t('melodies.recognizeOpen')}
+              </MuiButton>
+            </OptionAction>
+          </Option>
         </Options>
 
         {mode && (
@@ -647,7 +660,7 @@ const Card = styled.div`
 
 const Options = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 1rem;
 
   @media (max-width: ${mediaQueries.mobile}) {
