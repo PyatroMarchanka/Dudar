@@ -1,6 +1,6 @@
 import { fingersMaps } from "./bagpipesFingersMaps";
 import { bagpipesImagesProperties } from "./bagpipesImageProperties";
-import { notesMaps, overblownNotes } from "./bagpipesNotesMaps";
+import { notesMaps, notesVelocities, overblownNotes } from "./bagpipesNotesMaps";
 import { BagpipeConfig, BagpipeTypes } from "../interfaces";
 import { holesPositions } from "./bagpipesHolesPositions";
 import { bagpipeImages } from "./bagpipeImages";
@@ -34,6 +34,7 @@ const getBagpipeData = (bagpipeType: BagpipeTypes): BagpipeConfig => {
     notesToLines: bagpipesNotesToLines[bagpipeType],
     fingersMaps: fingersMaps[bagpipeType],
     overblownNotes: overblownNotes[bagpipeType],
+    notesVelocity: notesVelocities[bagpipeType],
   };
 };
 
@@ -48,3 +49,8 @@ export const bagpipes: { [key: string]: BagpipeConfig } = {
   [BagpipeTypes.Highlander]: getBagpipeData(BagpipeTypes.Highlander),
   [BagpipeTypes.TinWhistle]: getBagpipeData(BagpipeTypes.TinWhistle),
 };
+
+// Share of full velocity for a chanter note ("E4"), from the bagpipe's notesVelocity.
+// Takes the fingered note, before transpose. Notes without an entry play at 1.
+export const getNoteVelocity = (bagpipeType: BagpipeTypes, note: string): number =>
+  bagpipes[bagpipeType]?.notesVelocity?.[note] ?? 1;

@@ -150,7 +150,8 @@ const getVelocity = (bagpipeType: BagpipeTypes, volume: number) => {
   }
 };
 
-export const playNote = (bagpipeType: BagpipeTypes, note?: string, volume = 0.5) => {
+// `velocityScale` is the note's share of full velocity (see getNoteVelocity).
+export const playNote = (bagpipeType: BagpipeTypes, note?: string, volume = 0.5, velocityScale = 1) => {
   const noteSampler = getSampler(bagpipeType);
   // A freshly rebuilt sampler is still loading its samples; triggering it
   // now would throw inside the player's event loop.
@@ -160,17 +161,24 @@ export const playNote = (bagpipeType: BagpipeTypes, note?: string, volume = 0.5)
   if (noteSampler.context.state !== "running") {
     resumeAudio();
   }
-  noteSampler.triggerAttack([note], undefined, getVelocity(bagpipeType, volume));
+  noteSampler.triggerAttack([note], undefined, getVelocity(bagpipeType, volume) * velocityScale);
 };
 
 // Plays a note for a set time on the audio clock (the melody editor's preview).
 // `time` is a Tone.js context time; nothing is played while samples still load.
-export const playNoteFor = (bagpipeType: BagpipeTypes, note: string, time: number, duration: number, volume = 0.5) => {
+export const playNoteFor = (
+  bagpipeType: BagpipeTypes,
+  note: string,
+  time: number,
+  duration: number,
+  volume = 0.5,
+  velocityScale = 1
+) => {
   const noteSampler = getSampler(bagpipeType);
   if (!noteSampler.loaded) {
     return;
   }
-  noteSampler.triggerAttackRelease(note, duration, time, getVelocity(bagpipeType, volume));
+  noteSampler.triggerAttackRelease(note, duration, time, getVelocity(bagpipeType, volume) * velocityScale);
 };
 
 export const stopAllNotes = (bagpipeType: BagpipeTypes) => {

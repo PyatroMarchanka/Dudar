@@ -8,6 +8,8 @@ import {
   stopNote,
 } from "./midiUtils/sampler";
 import { midiNumbersToNotes } from "./midiUtils/notesToMidiNumbers";
+import { convertMidiPitchToNote } from "./midiUtils/noteUtils";
+import { getNoteVelocity } from "../dataset/bagpipes";
 import { BagpipeTypes, SharpNotesEnum } from "../interfaces";
 import { TimeSignatures } from "../dataset/songs/interfaces";
 import { isFluteInstrument } from "../brand";
@@ -332,10 +334,12 @@ export class MidiPlayer {
 
   keyDown(note: number, volume = 0.5) {
     logNoteOn(note);
+    const { note: name, octave } = convertMidiPitchToNote(note);
     playNote(
       this.bagpipeType,
       (midiNumbersToNotes as any)[note + this.transpose + 12],
-      volume
+      volume,
+      getNoteVelocity(this.bagpipeType, name + octave)
     );
     this.envelopes[note] = note;
   }

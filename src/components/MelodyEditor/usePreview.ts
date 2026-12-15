@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Tone from 'tone';
 import { BagpipeTypes } from '../../interfaces';
+import { getNoteVelocity } from '../../dataset/bagpipes';
 import { prepareAudioForPlayback } from '../../utils/audioContext';
 import { CLICK_ACCENT, getClicks, getRollEnd, MelodyRoll, RollNote } from '../../utils/midiUtils/melodyRoll';
 import { loadSampler, playNoteFor, stopAllNotes } from '../../utils/midiUtils/sampler';
@@ -91,7 +92,14 @@ export const usePreview = (roll: MelodyRoll, transpose: number, metronome = fals
           const time = startTime + (tick - fromTick + pass * loopTicks) * secondsPerTick;
           if (time > horizon) return;
           if (pitch >= 0) {
-            playNoteFor(bagpipeType, pitchToNoteName(pitch, transpose), time, duration * secondsPerTick);
+            playNoteFor(
+              bagpipeType,
+              pitchToNoteName(pitch, transpose),
+              time,
+              duration * secondsPerTick,
+              undefined,
+              getNoteVelocity(bagpipeType, pitchToNoteName(pitch, 0))
+            );
           } else if (metronomeRef.current) {
             getClickSynth().triggerAttackRelease(pitch === CLICK_ACCENT ? 'E6' : 'A5', 0.03, time);
           }
@@ -137,5 +145,12 @@ export const usePreview = (roll: MelodyRoll, transpose: number, metronome = fals
 // Sounds one note briefly, when it's added or tapped
 export const auditionNote = async (bagpipeType: BagpipeTypes, pitch: number, transpose: number, seconds: number) => {
   await prepareAudioForPlayback(loadSampler(bagpipeType));
-  playNoteFor(bagpipeType, pitchToNoteName(pitch, transpose), Tone.now() + 0.01, Math.min(Math.max(seconds, 0.15), 1));
+  playNoteFor(
+    bagpipeType,
+    pitchToNoteName(pitch, transpose),
+    Tone.now() + 0.01,
+    Math.min(Math.max(seconds, 0.15), 1),
+    undefined,
+    getNoteVelocity(bagpipeType, pitchToNoteName(pitch, 0))
+  );
 };
