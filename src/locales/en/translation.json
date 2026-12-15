@@ -274,7 +274,7 @@
     "showAllUpdates": "Show all updates",
     "showFewerUpdates": "Show fewer updates",
     "myMelodiesTitle": "Write your own melody",
-    "myMelodiesText": "Have a tune in your head? Write it in ABC notation, save it and play it with the bagpipe fingering. You can share a link to it with friends.",
+    "myMelodiesText": "Have a tune in your head? Draw it note by note in the editor, write it in ABC notation, upload a MIDI file or play it on your bagpipe and let the app recognize the notes. Save it, play it with the fingering and share a link with friends.",
     "myMelodiesButton": "My melodies"
   },
   "navbar": {
