@@ -1,4 +1,4 @@
-import { BagpipeNotesMap, BagpipeTypes, SharpNotesEnum } from "../interfaces";
+import { BagpipeNotesMap, BagpipeNotesVelocity, BagpipeTypes, SharpNotesEnum } from "../interfaces";
 
 const belarusianTraditionalDudaNotes: BagpipeNotesMap = {
   [SharpNotesEnum["E4"]]: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
@@ -134,4 +134,70 @@ export const notesMaps = {
   [BagpipeTypes.Dudelsack]: dudelsackNotes,
   [BagpipeTypes.Highlander]: highlanderNotes,
   [BagpipeTypes.TinWhistle]: tinWhistleNotes,
+};
+
+// Optional loudness of each chanter note, as a share of full velocity (1 = 100%).
+// On the dudas the lowest notes sound too loud next to the top ones, so the
+// velocity falls step by step from 100% on the top note to 70% on the lowest.
+// Notes left out play at full velocity.
+const belarusianTraditionalDudaVelocity: BagpipeNotesVelocity = {
+  [SharpNotesEnum.E4]: 0.7,
+  [SharpNotesEnum.G4]: 0.73,
+  [SharpNotesEnum["G#4"]]: 0.76,
+  [SharpNotesEnum.A4]: 0.79,
+  [SharpNotesEnum.B4]: 0.82,
+  [SharpNotesEnum.C5]: 0.85,
+  [SharpNotesEnum["C#5"]]: 0.88,
+  [SharpNotesEnum.D5]: 0.91,
+  [SharpNotesEnum.E5]: 0.94,
+  [SharpNotesEnum.F5]: 0.97,
+  [SharpNotesEnum["F#5"]]: 1,
+};
+
+const polishDudaVelocity: BagpipeNotesVelocity = {
+  [SharpNotesEnum.E4]: 0.7,
+  [SharpNotesEnum["G#4"]]: 0.74,
+  [SharpNotesEnum.A4]: 0.79,
+  [SharpNotesEnum.B4]: 0.83,
+  [SharpNotesEnum["C#5"]]: 0.87,
+  [SharpNotesEnum.D5]: 0.91,
+  [SharpNotesEnum.E5]: 0.96,
+  [SharpNotesEnum["F#5"]]: 1,
+};
+
+const belarusianNONTraditionalDudaVelocity: BagpipeNotesVelocity = {
+  [SharpNotesEnum.G4]: 0.7,
+  [SharpNotesEnum["G#4"]]: 0.73,
+  [SharpNotesEnum.A4]: 0.75,
+  [SharpNotesEnum.B4]: 0.78,
+  [SharpNotesEnum.C5]: 0.81,
+  [SharpNotesEnum["C#5"]]: 0.84,
+  [SharpNotesEnum.D5]: 0.86,
+  [SharpNotesEnum.E5]: 0.89,
+  [SharpNotesEnum.F5]: 0.92,
+  [SharpNotesEnum["F#5"]]: 0.95,
+  [SharpNotesEnum.G5]: 0.97,
+  [SharpNotesEnum.A5]: 1,
+};
+
+const belarusianOpenDudaVelocity: BagpipeNotesVelocity = {
+  [SharpNotesEnum.G4]: 0.7,
+  [SharpNotesEnum["G#4"]]: 0.73,
+  [SharpNotesEnum.A4]: 0.75,
+  [SharpNotesEnum.B4]: 0.78,
+  [SharpNotesEnum.C5]: 0.81,
+  [SharpNotesEnum["C#5"]]: 0.84,
+  [SharpNotesEnum.D5]: 0.86,
+  [SharpNotesEnum.E5]: 0.89,
+  [SharpNotesEnum.F5]: 0.92,
+  [SharpNotesEnum["F#5"]]: 0.95,
+  [SharpNotesEnum.G5]: 0.97,
+  [SharpNotesEnum.A5]: 1,
+};
+
+export const notesVelocities: { [key: string]: BagpipeNotesVelocity } = {
+  [BagpipeTypes.BelarusianTraditionalDuda]: belarusianTraditionalDudaVelocity,
+  [BagpipeTypes.BelarusianNONTraditionalDuda]: belarusianNONTraditionalDudaVelocity,
+  [BagpipeTypes.BelarusianOpenDuda]: belarusianOpenDudaVelocity,
+  [BagpipeTypes.Polish]: polishDudaVelocity,
 };

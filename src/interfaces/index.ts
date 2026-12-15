@@ -70,10 +70,16 @@ export interface BagpipeConfig {
   // Notes played in the upper register (overblown) on flutes. The pipe is drawn
   // with `images.mainPipeOverblown` while one of them is active.
   overblownNotes?: string[];
+  // Velocity of each chanter note as a share of full (0..1). Missing notes play at 1.
+  notesVelocity?: BagpipeNotesVelocity;
 }
 
 export type BagpipeNotesMap = {
   [key: string]: number[];
+};
+
+export type BagpipeNotesVelocity = {
+  [key: string]: number;
 };
 export interface Hole {
   yPos: number;
