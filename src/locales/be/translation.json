@@ -466,7 +466,7 @@
   "versions": {
     "title": "Версіі",
     "choose": "Выбраць версію",
-    "basic": "Базавая",
+    "basic": "Асноўная",
     "count_one": "{{count}} версія",
     "count_few": "{{count}} версіі",
     "count_many": "{{count}} версій",
@@ -476,7 +476,9 @@
       "intermediate": "Сярэдні ўзровень",
       "advanced": "Складаная"
     },
-    "play": "Іграць"
+    "play": "Іграць",
+    "forOtherBagpipe": "Гэтая версія для інструмента «{{bagpipe}}».",
+    "switchBagpipe": "Змяніць інструмент"
   },
   "recognize": {
     "title": "Распазнаць мелодыю",

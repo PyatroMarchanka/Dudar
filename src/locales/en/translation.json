@@ -466,7 +466,7 @@
   "versions": {
     "title": "Versions",
     "choose": "Choose a version",
-    "basic": "Basic",
+    "basic": "Main",
     "count_one": "{{count}} version",
     "count_other": "{{count}} versions",
     "levels": {
@@ -474,7 +474,9 @@
       "intermediate": "Intermediate",
       "advanced": "Advanced"
     },
-    "play": "Play"
+    "play": "Play",
+    "forOtherBagpipe": "This version is for {{bagpipe}}.",
+    "switchBagpipe": "Switch bagpipe"
   },
   "recognize": {
     "title": "Recognize melody",

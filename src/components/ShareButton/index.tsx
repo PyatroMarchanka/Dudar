@@ -9,7 +9,7 @@ import { routes } from '../../router/routes';
 import { useSongTitle } from '../../hooks/useSongTitle';
 import { mainColors, theme } from '../../utils/theme';
 import { Icon } from '../global/Icon';
-import { versionSearch } from '../../dataset/songs/versions';
+import { shareVersionId, versionSearch } from '../../dataset/songs/versions';
 import { track } from '../../utils/gtm';
 import { withBagpipeParam } from '../../utils/sharedBagpipe';
 
@@ -51,17 +51,20 @@ export const ShareButton = ({
 
   if (!customUrl && !activeSong) return null;
 
+  const sharedBagpipe = linkBagpipe ?? bagpipeType;
+  // The version only when it isn't the bagpipe's basic one
+  const sharedVersion = activeSong ? shareVersionId(activeSong, sharedBagpipe) : undefined;
   const baseUrl =
     customUrl ??
-    `${window.location.origin}${routes.app}/${routes.play}/${activeSong?.id}${versionSearch(activeSong?.activeVersionId)}`;
-  const sharedBagpipe = linkBagpipe ?? bagpipeType;
+    `${window.location.origin}${routes.app}/${routes.play}/${activeSong?.id}${versionSearch(sharedVersion)}`;
   const url = withBagpipe && sharedBagpipe ? withBagpipeParam(baseUrl, sharedBagpipe) : baseUrl;
   const title = customTitle ?? songTitle ?? activeSong?.name ?? '';
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const label = t('share.share');
 
   const close = () => setAnchor(null);
-  const trackShare = (method: string) => track('share', { method, song_id: customUrl ? undefined : activeSong?.id, item_url: url });
+  const trackShare = (method: string) =>
+    track('share', { method, song_id: customUrl ? undefined : activeSong?.id, item_url: url });
 
   const handleNativeShare = async () => {
     close();
@@ -101,14 +104,15 @@ export const ShareButton = ({
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         PaperProps={{ style: { borderRadius: 8, minWidth: 220 } }}
       >
-        <CopyToClipboard text={url} onCopy={() => {
-          setCopied(true);
-          trackShare('copy_link');
-        }}>
+        <CopyToClipboard
+          text={url}
+          onCopy={() => {
+            setCopied(true);
+            trackShare('copy_link');
+          }}
+        >
           <MenuItem>
-            <ListItemIcon>
-              {copied ? <Check style={{ color: mainColors.orange }} /> : <LinkIcon />}
-            </ListItemIcon>
+            <ListItemIcon>{copied ? <Check style={{ color: mainColors.orange }} /> : <LinkIcon />}</ListItemIcon>
             <ListItemText primary={t(copied ? 'share.linkCopied' : 'share.copyLink')} />
           </MenuItem>
         </CopyToClipboard>
@@ -121,10 +125,17 @@ export const ShareButton = ({
           </MenuItem>
         )}
         {externalLinks.map(({ name, Icon: LinkIconComponent, href }) => (
-          <MenuItem key={name} component="a" href={href} target="_blank" rel="noopener noreferrer" onClick={() => {
-          trackShare(name.toLowerCase());
-          close();
-        }}>
+          <MenuItem
+            key={name}
+            component="a"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              trackShare(name.toLowerCase());
+              close();
+            }}
+          >
             <ListItemIcon>
               <LinkIconComponent />
             </ListItemIcon>
