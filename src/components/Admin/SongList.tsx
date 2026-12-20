@@ -1,15 +1,43 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useHistory } from 'react-router-dom';
+import { IconButton, Menu, MenuItem, Divider } from '@material-ui/core';
+import { MoreVert } from '@material-ui/icons';
 import styled from 'styled-components';
 import { songApi } from '../../api/songClient';
 import { adminSongsApi } from '../../api/adminSongs';
 import { routes } from '../../router/routes';
 import { Song, SongTypes } from '../../dataset/songs/interfaces';
+import { BagpipeTypes } from '../../interfaces';
+import { basicVersionId, getVersionOptionsForBagpipe, songBagpipes } from '../../dataset/songs/versions';
+import { BagpipesDialog, notesEditorPath } from './BagpipesDialog';
+
+// Chips for the bagpipes a song has: ★ = has a basic version, +N = additional versions
+const BagpipeChips = ({ song }: { song: Song }) => {
+  const bagpipes = songBagpipes(song);
+  if (!bagpipes.length) return <span className="none">none</span>;
+  return (
+    <>
+      {bagpipes.map((bagpipe) => {
+        const extra = getVersionOptionsForBagpipe(song, bagpipe).length - 1;
+        return (
+          <Chip key={bagpipe} title={basicVersionId(song, bagpipe) ? 'Basic: another version' : 'Basic: main notes'}>
+            {bagpipe}★{extra > 0 ? `+${extra}` : ''}
+          </Chip>
+        );
+      })}
+    </>
+  );
+};
 
 // All catalog songs (/admin)
 export const SongList = () => {
   const [songs, setSongs] = useState<Song[]>([]);
   const [typeFilter, setTypeFilter] = useState('');
+  // Show only songs without a version for this bagpipe
+  const [missingFilter, setMissingFilter] = useState('');
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; song: Song } | null>(null);
+  const [bagpipesSong, setBagpipesSong] = useState<Song | null>(null);
+  const history = useHistory();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: keyof Song }>({
     key: 'name',
@@ -59,6 +87,7 @@ export const SongList = () => {
   const filteredSongs = songs
     .filter((song) => song.name.toLowerCase().includes(searchTerm.toLowerCase()))
     .filter((song) => (typeFilter ? song.type === typeFilter : true))
+    .filter((song) => (missingFilter ? !songBagpipes(song).includes(missingFilter as BagpipeTypes) : true))
     .sort((a, b) => ((a[sortConfig.key] as any) > (b[sortConfig.key] as any) ? 1 : -1));
 
   const TypeFilter = () => (
@@ -84,7 +113,17 @@ export const SongList = () => {
           just unused. <button onClick={() => setLeftover(null)}>OK</button>
         </Notice>
       )}
-      <TypeFilter />
+      <Filters>
+        <TypeFilter />
+        <select value={missingFilter} onChange={(e) => setMissingFilter(e.target.value)}>
+          <option value="">Any bagpipes</option>
+          {Object.values(BagpipeTypes).map((bagpipe) => (
+            <option key={bagpipe} value={bagpipe}>
+              Missing {bagpipe}
+            </option>
+          ))}
+        </select>
+      </Filters>
       <SearchInput type="text" placeholder="Search songs..." value={searchTerm} onChange={handleSearchChange} />
       <TableWrapper>
         <Table>
@@ -92,7 +131,8 @@ export const SongList = () => {
             <tr>
               <th>№</th>
               <th onClick={() => setSortConfig({ key: 'name' })}>Name</th>
-              <th>Dudahero link</th>
+              <th aria-label="Actions"></th>
+              <th>Bagpipes</th>
               <th onClick={() => setSortConfig({ key: 'type' })}>Type</th>
               <th>Path Name</th>
               <th>About</th>
@@ -101,8 +141,6 @@ export const SongList = () => {
               <th>Time Signature</th>
               <th>Transcribed By</th>
               <th>Links</th>
-              <th>Notes</th>
-              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -115,10 +153,18 @@ export const SongList = () => {
                     <UserTuneMark title="Approved from a user's melody">user tune</UserTuneMark>
                   )}
                 </td>
-                <td>
-                  <a href={`/app/play/${song.id}`} target="_blank" rel="noopener noreferrer">
-                    open
-                  </a>
+                <td className="actions">
+                  <IconButton
+                    size="small"
+                    aria-label={`Actions for ${song.name}`}
+                    aria-haspopup="true"
+                    onClick={(e) => setMenu({ anchor: e.currentTarget, song })}
+                  >
+                    <MoreVert fontSize="small" />
+                  </IconButton>
+                </td>
+                <td className="bagpipes">
+                  <BagpipeChips song={song} />
                 </td>
                 <td>{song.type}</td>
                 <td>{song.pathName ? 'X' : ''}</td>
@@ -128,17 +174,80 @@ export const SongList = () => {
                 <td>{song.timeSignature ? 'X' : ''}</td>
                 <td>{song.transcribedBy ? 'X' : ''}</td>
                 <td>{song.links?.length ? 'X' : ''}</td>
-                <td>
-                  <Link to={`${routes.adminSongNotes}/${song._id}`}>Edit notes</Link>
-                </td>
-                <td>
-                  <DeleteButton onClick={() => onDelete(song)}>Delete</DeleteButton>
-                </td>
               </tr>
             ))}
           </tbody>
         </Table>
       </TableWrapper>
+      <Menu
+        anchorEl={menu?.anchor}
+        open={Boolean(menu)}
+        onClose={() => setMenu(null)}
+        getContentAnchorEl={null}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+      >
+        {menu && [
+          <MenuItem key="details" onClick={() => history.push(`${routes.adminSong}/${menu.song._id}`)}>
+            Edit details
+          </MenuItem>,
+          <MenuItem key="notes" onClick={() => history.push(notesEditorPath(menu.song, ''))}>
+            Edit notes
+          </MenuItem>,
+          <MenuItem
+            key="bagpipes"
+            onClick={() => {
+              setBagpipesSong(menu.song);
+              setMenu(null);
+            }}
+          >
+            Bagpipes &amp; versions
+          </MenuItem>,
+          <MenuItem
+            key="open"
+            component="a"
+            href={`/app/play/${menu.song.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setMenu(null)}
+          >
+            Open in app
+          </MenuItem>,
+          <MenuItem
+            key="page"
+            component="a"
+            href={`/songs/${encodeURIComponent(menu.song.id)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setMenu(null)}
+          >
+            Song page
+          </MenuItem>,
+          <Divider key="divider" />,
+          <MenuItem
+            key="delete"
+            style={{ color: '#c62828' }}
+            onClick={() => {
+              const song = menu.song;
+              setMenu(null);
+              onDelete(song);
+            }}
+          >
+            Delete
+          </MenuItem>,
+        ]}
+      </Menu>
+      {bagpipesSong && (
+        <BagpipesDialog
+          song={bagpipesSong}
+          open
+          onClose={() => setBagpipesSong(null)}
+          onSaved={(updated) => {
+            setSongs((list) => list.map((item) => (item._id === updated._id ? updated : item)));
+            setBagpipesSong(updated);
+          }}
+        />
+      )}
     </>
   );
 };
@@ -229,11 +338,19 @@ const Notice = styled.p`
   }
 `;
 
-const DeleteButton = styled.button`
-  color: #c62828;
-  background: none;
-  border: 1px solid #c62828;
-  border-radius: 4px;
-  padding: 2px 8px;
-  cursor: pointer;
+const Filters = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+const Chip = styled.span`
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #e0f2f1;
+  color: #00695c;
+  font-size: 12px;
+  white-space: nowrap;
 `;

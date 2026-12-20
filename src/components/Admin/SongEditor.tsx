@@ -11,6 +11,8 @@ import { Icon } from '../global/Icon';
 import { useTranslation } from 'react-i18next';
 import { getTranslationKeyByBagpipeType } from '../../interfaces/enumUtils';
 import { VersionsEditor } from './VersionsEditor';
+import { BagpipesDialog } from './BagpipesDialog';
+import { basicVersionId, songBagpipes } from '../../dataset/songs/versions';
 
 export const SongEditor: React.FC = () => {
   const [song, setSong] = useState<Song | null>(null);
@@ -18,6 +20,7 @@ export const SongEditor: React.FC = () => {
   const [initialSong, setInitialSong] = useState<Song>();
   const params: any = useParams();
   const { t } = useTranslation('translation');
+  const [bagpipesOpen, setBagpipesOpen] = useState(false);
 
   const isSaveDisabled = () => {
     if (!song || !initialSong) return true;
@@ -140,12 +143,28 @@ export const SongEditor: React.FC = () => {
         />
       </FormGroup>
       <FormGroup>
-        <Label>Bagpipes to Play:</Label>
-        {song.bagpipesToPlay.map((type) => (
-          <Typography key={type} variant="body1">
-            {t(`dudas.${getTranslationKeyByBagpipeType(type)}`)}
-          </Typography>
-        ))}
+        <Label>Bagpipes (each with its basic version):</Label>
+        {songBagpipes(song).map((type) => {
+          const basic = basicVersionId(song, type);
+          const basicName = basic ? song.versions?.find((version) => version._id === basic)?.label : 'Main';
+          return (
+            <Typography key={type} variant="body1">
+              {t(`dudas.${getTranslationKeyByBagpipeType(type)}`)}: ★ {basicName}
+            </Typography>
+          );
+        })}
+        <Button onClick={() => setBagpipesOpen(true)}>Bagpipes &amp; versions</Button>
+        {song._id && (
+          <BagpipesDialog
+            song={song}
+            open={bagpipesOpen}
+            onClose={() => setBagpipesOpen(false)}
+            onSaved={(updated) => {
+              setSong((current) => (current ? { ...current, ...pickVersionFields(updated) } : updated));
+              setInitialSong((current) => (current ? { ...current, ...pickVersionFields(updated) } : updated));
+            }}
+          />
+        )}
       </FormGroup>
       <FormGroup>
         <Label>versionLevel (of the default version):</Label>
@@ -187,6 +206,9 @@ const pickVersionFields = (song: Song): Partial<Song> => ({
   timeSignature: song.timeSignature,
   originalTempo: song.originalTempo,
   transcribedBy: song.transcribedBy,
+  bagpipesToPlay: song.bagpipesToPlay,
+  mainBagpipes: song.mainBagpipes,
+  basicVersions: song.basicVersions,
   updatedAt: song.updatedAt,
 });
 

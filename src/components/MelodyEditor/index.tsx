@@ -50,6 +50,8 @@ import { adminMelodiesApi } from '../../api/adminMelodies';
 import { adminSongsApi } from '../../api/adminSongs';
 import { songApi } from '../../api/songClient';
 import { Song } from '../../dataset/songs/interfaces';
+import { findVersion, songWithVersion, versionBagpipes, versionParam, versionSearch } from '../../dataset/songs/versions';
+import { bagpipeParam } from '../../utils/sharedBagpipe';
 import { midiToRoll } from '../../utils/midiUtils/midiToRoll';
 import { findBagpipesForMelody } from '../../utils/midiUtils/catalogMelody';
 import {
@@ -152,6 +154,11 @@ export const MelodyEditor = () => {
   // An admin editing a catalog song's notes, whether the song is stored as notes or as a .mid file
   const isCatalog = !!songId;
   const location = useLocation();
+  // /admin/song-notes/:songId?v=<version id>: the notes of one of the song's other versions,
+  // &bagpipe=<type>: a version just copied for that bagpipe, shown on it
+  const searchParams = new URLSearchParams(location.search);
+  const versionId = (isCatalog && searchParams.get(versionParam)) || undefined;
+  const forBagpipe = (isCatalog && (searchParams.get(bagpipeParam) as BagpipeTypes | null)) || undefined;
   const {
     state: { bagpipeType: settingsBagpipe, transpose: settingsTranspose, userData },
     setBagpipeType,
@@ -167,7 +174,7 @@ export const MelodyEditor = () => {
   // it loads and saves through the admin API, never offers Submit for review
   // and goes back to the review page. Known once the melody is loaded.
   const [isAdminMode, setIsAdminMode] = useState(false);
-  const draftKey = songId ? `song-${songId}` : id ? (isAdmin ? `admin-${id}` : id) : NEW_DRAFT_KEY;
+  const draftKey = songId ? `song-${songId}${versionId ? `:${versionId}` : ''}` : id ? (isAdmin ? `admin-${id}` : id) : NEW_DRAFT_KEY;
   const backPath = isCatalog ? routes.admin : isAdminMode ? `${routes.adminMelody}/${id}` : routes.melodies;
 
   const undoable = useUndoHistory<MelodyRoll>(createRoll(settingsBagpipe));
@@ -234,18 +241,29 @@ export const MelodyEditor = () => {
       setLoadErrorText(undefined);
       setConversion(null);
       (async () => {
-        const song = await adminSongsApi.get(songId);
+        const fullSong = await adminSongsApi.get(songId);
+        if (versionId && !findVersion(fullSong, versionId)) throw new Error('This version is not in the song any more');
+        // A version: its notes over the song's fields
+        const song = songWithVersion(fullSong, versionId);
+        const wantedBagpipe =
+          forBagpipe && bagpipes[forBagpipe] ? forBagpipe : versionBagpipes(fullSong, versionId ?? '')[0];
         if (song.source === 'melody' && song.melody) {
           // Stored as notes already
           if (song.melody.format !== 'roll' || !isMelodyRoll(song.melody.roll)) {
             return { song, notRoll: true as const };
           }
-          return { song, notRoll: false as const, roll: song.melody.roll, converted: null };
+          const stored = song.melody.roll;
+          // A copy made for another bagpipe opens on that bagpipe
+          const roll =
+            forBagpipe && wantedBagpipe && stored.bagpipeType !== wantedBagpipe
+              ? setRollBagpipe(stored, wantedBagpipe, settingsTranspose)
+              : stored;
+          return { song, notRoll: false as const, roll, converted: null };
         }
         // A .mid file: converted to notes here, stored as notes when saved
         const file = await songApi.getSong(song);
         const { roll, warnings } = midiToRoll(await file.arrayBuffer(), {
-          bagpipeType: song.bagpipesToPlay?.[0] ?? settingsBagpipe,
+          bagpipeType: wantedBagpipe ?? song.bagpipesToPlay?.[0] ?? settingsBagpipe,
           timeSignature: song.timeSignature,
           bpm: song.originalTempo ? Math.round(Number(song.originalTempo) / 2) : undefined,
         });
@@ -325,7 +343,7 @@ export const MelodyEditor = () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, songId, isAdmin, waitingForProfile]);
+  }, [id, songId, versionId, isAdmin, waitingForProfile]);
 
   const isDirty =
     savedSnapshot === null ? roll.notes.length > 0 || !!title.trim() : snapshotOf(title, roll) !== savedSnapshot;
@@ -572,7 +590,7 @@ export const MelodyEditor = () => {
       if (key !== settingsTranspose) setTranspose(key);
     }
     if (isCatalog && catalogSong && !isDirty) {
-      history.push(`${routes.app}/${routes.play}/${catalogSong.id}`);
+      history.push(`${routes.app}/${routes.play}/${catalogSong.id}${versionSearch(catalogSong.activeVersionId)}`);
     } else if (id && !isDirty) {
       history.push(`${routes.app}/${routes.melody}/${id}`);
     } else {
@@ -602,11 +620,36 @@ export const MelodyEditor = () => {
     setIsSaving(true);
     try {
       const input = { title: finalTitle, format: 'roll' as const, roll };
+      if (songId && versionId && catalogSong) {
+        // One of the song's other versions: only its notes change. Its bagpipes stay as set in
+        // Bagpipes & versions; the song's name isn't the version's to change.
+        const version = findVersion(catalogSong, versionId) ?? catalogSong.versions?.find((v) => v._id === versionId);
+        if (!version) throw new Error('This version is not in the song any more');
+        const updated = await adminSongsApi.updateVersion(songId, versionId, {
+          label: version.label,
+          author: version.author,
+          level: version.level,
+          pathName: version.source === 'melody' ? version.pathName : '',
+          source: 'melody',
+          melody: { format: 'roll', roll },
+          timeSignature: roll.timeSignature,
+          originalTempo: Math.round(roll.bpm * 2),
+          transcribedBy: version.transcribedBy,
+          links: version.links ?? [],
+          bagpipesToPlay: version.bagpipesToPlay ?? versionBagpipes(catalogSong, versionId),
+        });
+        setCatalogSong(songWithVersion(updated, versionId));
+        setConversion(null);
+        setSavedSnapshot(snapshotOf(title, roll));
+        clearDraft(draftKey);
+        setMessage(t('melodyEditor.saved'));
+        return;
+      }
       if (songId) {
         // A catalog song: the notes go into the song for everyone, and it is played from them from now on.
         // The bagpipes it had stay when they can still play the notes; a song left with none gets those found from the notes.
         const canPlay = findBagpipesForMelody({ format: 'roll', roll }, finalTitle);
-        const kept = (catalogSong?.bagpipesToPlay ?? []).filter((bagpipe) => canPlay.includes(bagpipe));
+        const kept = (catalogSong ? versionBagpipes(catalogSong, '') : []).filter((bagpipe) => canPlay.includes(bagpipe));
         const bagpipesToPlay = kept.length ? kept : canPlay;
         const updated = await adminSongsApi.saveNotes(songId, {
           name: finalTitle,

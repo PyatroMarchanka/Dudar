@@ -4,11 +4,11 @@ import { store } from "../context";
 import { decodeSongId, findSongInListById, findSongVariantInList } from "../dataset/songs/utils";
 import { loadSongList } from "../api/appData";
 import { routes } from "../router/routes";
-import { readVersionParam, songWithVersion } from "../dataset/songs/versions";
+import { pickVersionId, readVersionParam, songWithVersion } from "../dataset/songs/versions";
 
 export const useSong = () => {
   const {
-    state: { listsByBagpipe },
+    state: { listsByBagpipe, bagpipeType },
     setActiveSong,
     setIsSongUnavailable
   } = useContext(store);
@@ -21,7 +21,8 @@ export const useSong = () => {
 
     const songFromParam = findSongInListById(params.id, listsByBagpipe);
     if (songFromParam) {
-      setActiveSong(songWithVersion(songFromParam, versionId));
+      // The version asked for if it is for this bagpipe, else the bagpipe's basic one
+      setActiveSong(songWithVersion(songFromParam, pickVersionId(songFromParam, bagpipeType, versionId)));
       setIsSongUnavailable(false);
       return;
     }
@@ -51,5 +52,5 @@ export const useSong = () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listsByBagpipe, params.id, versionId]);
+  }, [listsByBagpipe, params.id, versionId, bagpipeType]);
 };
