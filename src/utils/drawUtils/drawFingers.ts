@@ -1,4 +1,4 @@
-import { imagesTree, polishFingerImages, whistleFingerImages } from "../../dataset/bagpipeImages";
+import { imagesTree, kozaFingerImages, polishFingerImages, whistleFingerImages } from "../../dataset/bagpipeImages";
 import { activeNoteNames, bagpipes, coveredHoles } from "../../dataset/bagpipes";
 import { tripleChanterFingerXOffsets } from "../../dataset/bagpipesHolesPositions";
 import { BagpipeTypes, SharpNotes, SharpNotesEnum } from "../../interfaces";
@@ -105,6 +105,8 @@ const drawFinger = (
       ? whistleFingerImages[state]
       : bagpipeType === BagpipeTypes.Polish
       ? polishFingerImages[hand][state]
+      : bagpipeType === BagpipeTypes.TripleChanter
+      ? kozaFingerImages[hand][state]
       : (imagesTree as any)[hand][state][holeType];
   ctx.drawImage(image, xPos, yPos - yOffset, fingerSize, fingerSize);
 };
