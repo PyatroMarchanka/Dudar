@@ -116,7 +116,7 @@ const tinWhistleNotes: BagpipeNotesMap = {
   [SharpNotesEnum.A6]: [1, 2, 3, 4, 5],
 };
 
-// Triple-chanter bagpipe: one chanter stock with three bores. The middle bore
+// Koza podhalańska (Podhale bagpipe), a triple-chanter bagpipe: one chanter stock with three bores. The middle bore
 // sounds c1 all the time, as a drone. The left bore has one hole, at the bottom:
 // opened, it sounds f1. The right bore has five holes and plays the melody, one
 // open hole for each note. With every hole covered only the drones sound.
