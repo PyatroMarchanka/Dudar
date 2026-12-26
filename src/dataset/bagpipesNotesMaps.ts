@@ -127,6 +127,9 @@ const tripleChanterNotes: BagpipeNotesMap = {
   [SharpNotesEnum.A4]: [0, 1, 2, 3, 4], // f1, left bore
   [SharpNotesEnum.B4]: [0, 1, 2, 3, 5], // g1
   [SharpNotesEnum["C#5"]]: [0, 1, 2, 4, 5], // a1
+  // The h1 hole sounds about 480 Hz, between b1 (466 Hz) and h1 (494 Hz), so
+  // transcriptions from real playing give either: both use the same hole
+  [SharpNotesEnum.D5]: [0, 1, 3, 4, 5], // b1
   [SharpNotesEnum["D#5"]]: [0, 1, 3, 4, 5], // h1
   [SharpNotesEnum.E5]: [0, 2, 3, 4, 5], // c2
   [SharpNotesEnum["F#5"]]: [1, 2, 3, 4, 5], // d2

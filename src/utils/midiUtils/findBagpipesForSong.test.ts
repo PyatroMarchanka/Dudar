@@ -52,6 +52,27 @@ describe('findBagpipesForSong', () => {
   });
 });
 
+describe('a Koza tune transcribed from real playing', () => {
+  // The start of "Józef Galica - Krzesany po dwa": f1 held or pulsing under the
+  // melody, and the h1 hole heard as b1 (D5 written in A)
+  const ticks = (notes: [number, number, number][]) => {
+    const midi = new Midi();
+    const track = midi.addTrack();
+    notes.forEach(([pitch, start, length]) => track.addNote({ midi: pitch, ticks: start, durationTicks: length }));
+    return midi;
+  };
+  const krzesany: [number, number, number][] = [
+    [69, 0, 911], [73, 0, 911], [78, 960, 227], [76, 1200, 113], [74, 1320, 113], [73, 1440, 227],
+    [71, 1680, 227], [69, 1920, 455], [73, 1920, 911], [69, 2400, 455], [73, 2880, 227],
+    [69, 3840, 227], [73, 3840, 1823], [69, 4080, 227], [69, 4320, 227], [69, 4560, 227],
+    [73, 5760, 113], [73, 6000, 113], [74, 6120, 113], [73, 6240, 113], [71, 7560, 113],
+  ];
+
+  it('plays on the Koza only', () => {
+    expect(findBagpipesForSong(ticks(krzesany))).toEqual([BagpipeTypes.TripleChanter]);
+  });
+});
+
 describe('ABC melodies with two notes at once', () => {
   // abcToMidi and the bagpipe keys, as findBagpipesForMelody checks an ABC melody
   const { abcToMidi } = require('./abcToMidi');
