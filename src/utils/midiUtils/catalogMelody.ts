@@ -7,6 +7,7 @@ import { abcToMidi, AbcInstrument } from './abcToMidi';
 import { findBagpipesForSong } from './findBagpipesForSong';
 import { convertNoteToMidiPitch } from './noteUtils';
 import { isMelodyRoll, rollToMidi } from './melodyRoll';
+import { keyForInstrument } from '../instrumentKey';
 
 // A catalog song stored as notes in the database (approved from a user's
 // melody, or edited in the notes editor): it has no .mid file to play. The
@@ -46,7 +47,9 @@ export const notesOfBagpipe = (bagpipeType: BagpipeTypes) =>
 // The bagpipes that can play a melody, checked note by note with
 // findBagpipesForSong, as the melody will sound in the catalog (transpose 0).
 // A drawn melody is checked as written. An ABC melody is rearranged for each
-// bagpipe first, as the player does, and then checked against that bagpipe.
+// bagpipe first, as the player does, and then checked against that bagpipe, in
+// the key the player keeps that bagpipe in (A, or F on the Koza, B flat on the
+// Great Polish bagpipe).
 export const findBagpipesForMelody = (melody: SongMelody, title = ''): BagpipeTypes[] => {
   if (melody.format === 'roll') {
     if (!isMelodyRoll(melody.roll)) return [];
@@ -56,7 +59,7 @@ export const findBagpipesForMelody = (melody: SongMelody, title = ''): BagpipeTy
   return Object.values(BagpipeTypes).filter((bagpipeType) => {
     try {
       const { buffer } = abcToMidi(melody.abc!, {
-        instrument: { transpose: 0, playableNotes: notesOfBagpipe(bagpipeType) },
+        instrument: { transpose: keyForInstrument(bagpipeType, 0), playableNotes: notesOfBagpipe(bagpipeType) },
       });
       return findBagpipesForSong(new Midi(buffer)).includes(bagpipeType);
     } catch (error) {

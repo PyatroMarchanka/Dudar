@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
-import { SharpNotes } from "../../interfaces";
+import { ActiveNote } from "../../interfaces";
 import { PlayerControls } from "../Controls/PlayerControls";
 import { useMidiPlayer } from "../../hooks/useMidiPlayer";
 import { mainColors } from "../../utils/theme";
@@ -38,12 +38,18 @@ export const Dudar = () => {
     },
     setProgress,
   } = useContext(store);
-  const [activeNote, setActiveNote] = useState<{
-    note: SharpNotes;
-    octave: number;
-  } | null>(null);
-  const handleNote = (event: any) => {
-    setActiveNote(convertMidiPitchToNote(event.noteNumber));
+  const [activeNote, setActiveNote] = useState<ActiveNote | null>(null);
+  // `soundingNotes`: the chanter notes sounding with this one, for a bagpipe
+  // that can play two at once
+  const handleNote = (event: any, soundingNotes: number[] = []) => {
+    const { note, octave } = convertMidiPitchToNote(event.noteNumber);
+    const chord = soundingNotes
+      .filter((noteNumber) => noteNumber !== event.noteNumber)
+      .map((noteNumber) => {
+        const other = convertMidiPitchToNote(noteNumber);
+        return other.note + other.octave;
+      });
+    setActiveNote({ note, octave, ...(chord.length && { chord }) });
   };
 
   const playerRef = useRef(null);

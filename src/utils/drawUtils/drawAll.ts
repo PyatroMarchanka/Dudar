@@ -1,6 +1,6 @@
 import { Midi } from "@tonejs/midi";
 import { Note } from "@tonejs/midi/dist/Note";
-import { BagpipeTypes, SharpNotes, SharpNotesEnum } from "../../interfaces";
+import { ActiveNote, BagpipeTypes, SharpNotesEnum } from "../../interfaces";
 import { drawBagpipe, drawNotesNames, NotesMap } from "./drawBagpipe";
 import { drawBarsLines } from "./drawBarsLines";
 import { drawActiveHoles, drawClosedHoles } from "./drawHoles";
@@ -30,10 +30,7 @@ export const drawStatic = (
   bagpipeType: BagpipeTypes,
   notesToLineIdx: NotesMap,
   bagpipeNotes: SharpNotesEnum[],
-  activeNote?: {
-    note: SharpNotes;
-    octave: number;
-  } | null
+  activeNote?: ActiveNote | null
 ) => {
   const isFingersAnimation =
     bagpipeType !== BagpipeTypes.Dudelsack &&
