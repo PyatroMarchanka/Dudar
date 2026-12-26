@@ -153,6 +153,19 @@ export const polishFingerImages = {
   },
 };
 
+// Finger markers for the Koza podhalańska: the skin-toned icons with a thick
+// white outline, so they stand out on its dark, speckled chanter photo.
+export const kozaFingerImages = {
+  left: {
+    active: srcToImage("/images/triple-chanter/finger_left_active.svg"),
+    inactive: srcToImage("/images/triple-chanter/finger_left.svg"),
+  },
+  right: {
+    active: srcToImage("/images/triple-chanter/finger_right_active.svg"),
+    inactive: srcToImage("/images/triple-chanter/finger_right.svg"),
+  },
+};
+
 export const imagesTree = {
   left: {
     active: {
