@@ -109,6 +109,7 @@ export const bagpipesNotesToLines: { [key: string]: BagpipesNotesToLines } = {
     [SharpNotesEnum["F#5"]]: 0,
     [SharpNotesEnum.E5]: 1,
     [SharpNotesEnum["D#5"]]: 2,
+    [SharpNotesEnum.D5]: 2,
     [SharpNotesEnum["C#5"]]: 3,
     [SharpNotesEnum.B4]: 4,
     [SharpNotesEnum.A4]: 5,
