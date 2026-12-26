@@ -49,6 +49,9 @@ export const getTranslationKeyByBagpipeType = (type: BagpipeTypes) => {
     case BagpipeTypes.TinWhistle:
       return "tinWhistle";
 
+    case BagpipeTypes.TripleChanter:
+      return "tripleChanter";
+
     default:
       return "unknownBagpipe";
   }

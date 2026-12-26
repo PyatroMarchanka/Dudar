@@ -32,6 +32,7 @@ export const InstrumentTypes = () => {
     BagpipeTypes.Polish,
     BagpipeTypes.Dudelsack,
     BagpipeTypes.Highlander,
+    BagpipeTypes.TripleChanter,
   ];
 
 

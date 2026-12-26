@@ -10,7 +10,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { findSongInListById, getFirstSongFromList } from '../dataset/songs/utils';
 import { useSongList } from './useSongLIst';
 import { useSong } from './useSong';
-import { readVersionParam, songWithVersion } from '../dataset/songs/versions';
+import { pickVersionId, readVersionParam, songWithVersion } from '../dataset/songs/versions';
 
 export const useLoadSong = () => {
   const params: any = useParams();
@@ -41,10 +41,11 @@ export const useLoadSong = () => {
     if (!(songId && listsByBagpipe)) return;
     const songFromParam = findSongInListById(songId, listsByBagpipe);
     if (songFromParam) {
-      setActiveSong(songWithVersion(songFromParam, versionId));
+      // The version asked for if it is for this bagpipe, else the bagpipe's basic one
+      setActiveSong(songWithVersion(songFromParam, pickVersionId(songFromParam, bagpipeType, versionId)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [songId, listsByBagpipe, versionId]);
+  }, [songId, listsByBagpipe, versionId, bagpipeType]);
 
   const playableNotes = useMemo(
     () => Object.keys(notesMaps[bagpipeType] ?? {}).map((note) => convertNoteToMidiPitch(note as SharpNotesEnum)),

@@ -54,6 +54,8 @@ export interface VersionFields {
   originalTempo: number;
   transcribedBy?: string;
   links?: MelodyLink[];
+  // The bagpipes the version is for
+  bagpipesToPlay?: string[];
 }
 
 // Approving writes the catalog song and clears the song caches: give it more time than the usual 10 s

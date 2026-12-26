@@ -97,6 +97,15 @@ const srcs = {
     closedHoleImage: "/images/piston_closed.svg",
     backClosedHoleImage: "/images/piston_closed.svg",
   },
+  // No holes on the back either
+  [BagpipeTypes.TripleChanter]: {
+    mainPipe: "/images/triple-chanter/chanter.png",
+    activeHoleImage: "/images/piston_open.svg",
+    backActiveHoleImage: "/images/piston_open.svg",
+    closedHoleImage: "/images/piston_closed.svg",
+    backClosedHoleImage: "/images/piston_closed.svg",
+    bgImage: "/images/triple-chanter/bg.png",
+  },
 };
 
 const getBagpipeImages = (bagpipeType: BagpipeTypes) => {
@@ -115,6 +124,7 @@ export const bagpipeImages = {
   [BagpipeTypes.Dudelsack]: getBagpipeImages(BagpipeTypes.Dudelsack),
   [BagpipeTypes.Highlander]: getBagpipeImages(BagpipeTypes.Highlander),
   [BagpipeTypes.TinWhistle]: getBagpipeImages(BagpipeTypes.TinWhistle),
+  [BagpipeTypes.TripleChanter]: getBagpipeImages(BagpipeTypes.TripleChanter),
 };
 
 const srcToImage = (src: string) => {
@@ -140,6 +150,19 @@ export const polishFingerImages = {
   right: {
     active: srcToImage("/images/finger_polish_right_active.svg"),
     inactive: srcToImage("/images/finger_polish_right.svg"),
+  },
+};
+
+// Finger markers for the Koza podhalańska: the skin-toned icons with a thick
+// white outline, so they stand out on its dark, speckled chanter photo.
+export const kozaFingerImages = {
+  left: {
+    active: srcToImage("/images/triple-chanter/finger_left_active.svg"),
+    inactive: srcToImage("/images/triple-chanter/finger_left.svg"),
+  },
+  right: {
+    active: srcToImage("/images/triple-chanter/finger_right_active.svg"),
+    inactive: srcToImage("/images/triple-chanter/finger_right.svg"),
   },
 };
 

@@ -70,7 +70,8 @@
     "Dudelsack": "Dudelzak",
     "highlander": "Dudy szkockie",
     "unknownBagpipe": "Nieokreślone dudy",
-    "tinWhistle": "Tin whistle"
+    "tinWhistle": "Tin whistle",
+    "tripleChanter": "Koza podhalańska"
   },
   "genres": {
     "medieval": "Średniowieczne",
@@ -466,7 +467,7 @@
   "versions": {
     "title": "Wersje",
     "choose": "Wybierz wersję",
-    "basic": "Podstawowa",
+    "basic": "Główna",
     "count_one": "{{count}} wersja",
     "count_few": "{{count}} wersje",
     "count_many": "{{count}} wersji",
@@ -476,7 +477,9 @@
       "intermediate": "Średnio zaawansowana",
       "advanced": "Zaawansowana"
     },
-    "play": "Graj"
+    "play": "Graj",
+    "forOtherBagpipe": "Ta wersja jest dla instrumentu „{{bagpipe}}”.",
+    "switchBagpipe": "Zmień instrument"
   },
   "recognize": {
     "title": "Rozpoznaj melodię",

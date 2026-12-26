@@ -1,4 +1,4 @@
-import { bagpipes } from "../../dataset/bagpipes";
+import { activeNoteNames, bagpipes, coveredHoles } from "../../dataset/bagpipes";
 import { BagpipeTypes, Hole, SharpNotes } from "../../interfaces";
 
 const getHoleImage = (
@@ -83,15 +83,15 @@ export const drawClosedHoles = (
 export const drawActiveHoles = (
   ctx: CanvasRenderingContext2D,
   bagpipeType: BagpipeTypes,
-  activeNote: { note: SharpNotes; octave: number }
+  activeNote: { note: SharpNotes; octave: number; chord?: string[] }
 ) => {
   if (!activeNote) {
     return;
   }
   const { notesMap, holesPositions } = bagpipes[bagpipeType];
-  const note = activeNote.note + activeNote.octave;
-  if (note in notesMap) {
-    notesMap[note].forEach((holeIdx) => {
+  const covered = coveredHoles(notesMap, activeNoteNames(bagpipeType, activeNote));
+  if (covered) {
+    covered.forEach((holeIdx) => {
       drawHole(
         ctx,
         bagpipeType,

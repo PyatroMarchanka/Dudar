@@ -52,6 +52,8 @@ export interface SongVersion {
   originalTempo: number;
   transcribedBy?: string;
   links?: SongLink[];
+  // The bagpipes this version is for. Absent on versions saved before: the main version's bagpipes.
+  bagpipesToPlay?: BagpipeTypes[];
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -60,7 +62,12 @@ export interface Song {
   _id?: string;
   name: string;
   type: string;
+  // Every bagpipe that has a version of the song (kept by the server)
   bagpipesToPlay: BagpipeTypes[];
+  // The bagpipes of the song's own notes (the main version). Absent on older songs: bagpipesToPlay.
+  mainBagpipes?: BagpipeTypes[];
+  // bagpipe -> the one version that opens by default on it: "main" (the song's own notes) or a version _id
+  basicVersions?: { [bagpipe: string]: string };
   timeSignature: TimeSignatures;
   pathName: string;
   labels: string[]

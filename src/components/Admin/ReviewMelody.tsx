@@ -280,6 +280,7 @@ export const ReviewMelody = () => {
                 originalTempo: Math.round(bpm * 2),
                 transcribedBy: fields.transcribedBy?.trim() || undefined,
                 links,
+                bagpipesToPlay,
                 comment: comment.trim() || undefined,
               }
             : {
@@ -441,6 +442,18 @@ export const ReviewMelody = () => {
                     </option>
                   ))}
               </select>
+            </Field>
+            <Field>
+              <span>For bagpipes (found from the notes; change later in Bagpipes &amp; versions)</span>
+              {bagpipesToPlay.length ? (
+                <BagpipeList>
+                  {bagpipesToPlay.map((type) => (
+                    <li key={type}>{t(`dudas.${getTranslationKeyByBagpipeType(type)}`)}</li>
+                  ))}
+                </BagpipeList>
+              ) : (
+                <ErrorText>No bagpipe can play all the notes of this melody.</ErrorText>
+              )}
             </Field>
             <Field>
               <span>Version name</span>

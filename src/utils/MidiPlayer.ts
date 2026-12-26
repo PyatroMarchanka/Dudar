@@ -9,7 +9,7 @@ import {
 } from "./midiUtils/sampler";
 import { midiNumbersToNotes } from "./midiUtils/notesToMidiNumbers";
 import { convertMidiPitchToNote } from "./midiUtils/noteUtils";
-import { getNoteVelocity } from "../dataset/bagpipes";
+import { bagpipes, getNoteVelocity } from "../dataset/bagpipes";
 import { BagpipeTypes, SharpNotesEnum } from "../interfaces";
 import { TimeSignatures } from "../dataset/songs/interfaces";
 import { isFluteInstrument } from "../brand";
@@ -17,7 +17,9 @@ import { getVisualDelayMs } from "./audioSync";
 import { registerAudioContextRef } from "./audioContext";
 import { logNoteOff, logNoteOn, logPlayback } from "./playbackDebug";
 
-export type MidiNoteHandler = (note: number) => void;
+// Called with the note-on event, and the chanter notes sounding at that moment
+// (the note itself included)
+export type MidiNoteHandler = (event: MidiEvent, soundingNotes: number[]) => void;
 export type PlaybackProgressHandler = (
   percent: number,
   time: number,
@@ -74,6 +76,8 @@ export class MidiPlayer {
   isPlaying = false;
   handleNotesMoving?: NotesMovingHandler;
   handleProgress?: PlaybackProgressHandler;
+  // Chanter notes sounding now, in the order they started
+  soundingNotes = new Set<number>();
   // Visual updates waiting for their sound to reach the speakers.
   visualTimers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -291,15 +295,25 @@ export class MidiPlayer {
     }
   };
 
-  handleSamplerEvent = (event: any, handleNote: (event: any) => void) => {
+  handleSamplerEvent = (event: any, handleNote: MidiNoteHandler) => {
     if (
       event.name === "Note off" ||
       (event.name === "Note on" && event.velocity === 0)
     ) {
       this.keyUp(event.noteNumber);
+      this.soundingNotes.delete(event.noteNumber);
+      // A bagpipe playing two notes at once shows the note left sounding when
+      // the other one ends (the Koza closing its f1 bore under the melody)
+      const remaining = Array.from(this.soundingNotes);
+      if (bagpipes[this.bagpipeType]?.polyphonic && remaining.length) {
+        const last = remaining[remaining.length - 1];
+        this.runVisual(() => handleNote({ ...event, name: "Note on", noteNumber: last }, remaining));
+      }
     } else if (event.name === "Note on" && event.noteNumber !== 33) {
       this.keyDown(event.noteNumber);
-      this.runVisual(() => handleNote(event));
+      this.soundingNotes.add(event.noteNumber);
+      const sounding = Array.from(this.soundingNotes);
+      this.runVisual(() => handleNote(event, sounding));
       this.checkTempo(this.bpm);
     }
   };
@@ -432,27 +446,41 @@ export class MidiPlayer {
     this.metronom = metronome;
   };
 
+  // The notes the drones sound, written like the chanter's (in A).
+  // The triple-chanter bagpipe has the bass drone two octaves under the tonic and
+  // the chanter's middle bore sounding the fifth under the tonic (F2 and c1 in F).
+  getDroneNotes = (note: number): number[] => {
+    switch (this.bagpipeType) {
+      case BagpipeTypes.Dudelsack:
+      case BagpipeTypes.Highlander:
+        return [note - 12];
+      case BagpipeTypes.TripleChanter:
+        return [note - 12, note + 7];
+      default:
+        return [note];
+    }
+  };
+
   playDrone = (note: number) => {
     if (isFluteInstrument(this.bagpipeType)) {
       return;
     }
-    const lowDroneBagpipes = [BagpipeTypes.Dudelsack, BagpipeTypes.Highlander];
-    const droneNote = lowDroneBagpipes.includes(this.bagpipeType)
-      ? note - 12
-      : note;
-    this.keyUp(droneNote);
-    this.keyDown(droneNote, 0.3);
+    clearTimeout(this.envelopes[drone]);
+    this.getDroneNotes(note).forEach((droneNote) => {
+      this.keyUp(droneNote);
+      this.keyDown(droneNote, 0.3);
+    });
 
     const timeout = setTimeout(() => {
       if (this.isPlaying) {
-        this.playDrone(droneNote);
+        this.playDrone(note);
       }
     }, getDroneLength(this.bagpipeType));
     this.envelopes[drone] = timeout;
   };
 
   stopDrone = () => {
-    this.keyUp(this.droneNote);
+    this.getDroneNotes(this.droneNote).forEach((droneNote) => this.keyUp(droneNote));
     clearTimeout(this.envelopes[drone]);
   };
 
@@ -515,6 +543,7 @@ export class MidiPlayer {
 
   stopAllNotes = () => {
     logPlayback("STOP ALL");
+    this.soundingNotes.clear();
     if (this.envelopes) {
       Object.values(this.envelopes).forEach((num) => {
         if (typeof num === "number") {

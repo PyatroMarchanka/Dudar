@@ -1,12 +1,24 @@
-import { imagesTree, polishFingerImages, whistleFingerImages } from "../../dataset/bagpipeImages";
-import { bagpipes } from "../../dataset/bagpipes";
+import { imagesTree, kozaFingerImages, polishFingerImages, whistleFingerImages } from "../../dataset/bagpipeImages";
+import { activeNoteNames, bagpipes, coveredHoles } from "../../dataset/bagpipes";
+import { tripleChanterFingerXOffsets } from "../../dataset/bagpipesHolesPositions";
 import { BagpipeTypes, SharpNotes, SharpNotesEnum } from "../../interfaces";
 
 type HoleType = "normal" | "double" | "doubleHalf";
 
 const getXpos = (
   bagpipeType: BagpipeTypes,
-) => {
+): {
+  backXposNormal: number;
+  backXposActive: number;
+  xPosNormal: number;
+  xPosNormalActive: number;
+  fingerSize: number;
+  yOffset: number;
+  backFingerIdx?: number;
+  firstRightHandIdx: number;
+  // Per-finger shift along x, for holes that are not in one column
+  xOffsets?: number[];
+} => {
   switch (bagpipeType) {
     case BagpipeTypes.Polish:
       return {
@@ -30,6 +42,20 @@ const getXpos = (
         yOffset: 10,
         backFingerIdx: undefined,
         firstRightHandIdx: 3,
+      };
+    // Five holes on the right bore and one, lower and further left, on the left
+    // bore. No holes on the back.
+    case BagpipeTypes.TripleChanter:
+      return {
+        backXposNormal: 0,
+        backXposActive: 0,
+        xPosNormal: 50,
+        xPosNormalActive: 62,
+        fingerSize: 36,
+        yOffset: 18,
+        backFingerIdx: undefined,
+        firstRightHandIdx: 3,
+        xOffsets: tripleChanterFingerXOffsets,
       };
     default:
       return {
@@ -62,12 +88,13 @@ const drawFinger = (
     yOffset,
     backFingerIdx,
     firstRightHandIdx,
+    xOffsets,
   } = getXpos(bagpipeType);
   const isBack = idx === backFingerIdx;
 
   const backXpos = isActive ? backXposActive : backXposNormal;
   const normalXpos = isActive ? xPosNormalActive : xPosNormal;
-  const xPos = isBack ? backXpos : normalXpos;
+  const xPos = (isBack ? backXpos : normalXpos) + (xOffsets?.[idx] ?? 0);
   // The whistle's metal body uses its own steel/charcoal markers instead of the
   // skin-toned finger icons used on the bagpipes, and has no left/right coloring.
   // The Polish chanter gets its own set with a light edge.
@@ -78,6 +105,8 @@ const drawFinger = (
       ? whistleFingerImages[state]
       : bagpipeType === BagpipeTypes.Polish
       ? polishFingerImages[hand][state]
+      : bagpipeType === BagpipeTypes.TripleChanter
+      ? kozaFingerImages[hand][state]
       : (imagesTree as any)[hand][state][holeType];
   ctx.drawImage(image, xPos, yPos - yOffset, fingerSize, fingerSize);
 };
@@ -109,6 +138,7 @@ const getHoleType = (
     [BagpipeTypes.Highlander]: {},
     [BagpipeTypes.Polish]: {},
     [BagpipeTypes.TinWhistle]: {},
+    [BagpipeTypes.TripleChanter]: {},
   };
 
   return map[bagpipeType][i] || "normal";
@@ -117,14 +147,14 @@ const getHoleType = (
 export const drawFingers = (
   ctx: CanvasRenderingContext2D,
   bagpipeType: BagpipeTypes,
-  activeNote: { note: SharpNotes; octave: number },
+  activeNote: { note: SharpNotes; octave: number; chord?: string[] },
   notesNames: SharpNotesEnum[]
 ) => {
   if (!activeNote) {
     return;
   }
   const { holesPositions, fingersMaps } = bagpipes[bagpipeType];
-  const note = activeNote.note + activeNote.octave;
+  const inactiveFingers = coveredHoles(fingersMaps, activeNoteNames(bagpipeType, activeNote));
 
   const yPoses =
     holesPositions.fingersYPositions ||
@@ -134,8 +164,7 @@ export const drawFingers = (
   });
 
   yPoses.forEach((yPos, i) => {
-    if (note in fingersMaps) {
-      const inactiveFingers = fingersMaps[note];
+    if (inactiveFingers) {
       drawFinger(ctx, yPos, !inactiveFingers.includes(i), i, holeTypes[i], bagpipeType);
     }
   });
