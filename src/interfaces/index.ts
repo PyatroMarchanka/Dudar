@@ -72,7 +72,13 @@ export interface BagpipeConfig {
   overblownNotes?: string[];
   // Velocity of each chanter note as a share of full (0..1). Missing notes play at 1.
   notesVelocity?: BagpipeNotesVelocity;
+  // Can sound two chanter notes at once (the Koza's f1 bore under the melody bore)
+  polyphonic?: boolean;
 }
+
+// The note the player is on; `chord` lists the other chanter notes still
+// sounding with it ("A4"), on a bagpipe that can play them together
+export type ActiveNote = { note: SharpNotes; octave: number; chord?: string[] };
 
 export type BagpipeNotesMap = {
   [key: string]: number[];

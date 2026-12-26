@@ -1,13 +1,13 @@
 import { drawStatic } from "./../utils/drawUtils/drawAll";
 import { useContext, useEffect, useRef, useCallback } from "react";
 import { store } from "../context";
-import { SharpNotes } from "../interfaces";
+import { ActiveNote } from "../interfaces";
 import { cleanLines } from "../utils/drawUtils/drawAll";
 
 import { useNotesNames } from "./useNotesNames";
 
 export const useDrawStatic = (
-  activeHole: { note: SharpNotes; octave: number } | null
+  activeHole: ActiveNote | null
 ) => {
   const {
     state: { activeSong, songNotes, bagpipeType, isMusicSheets },

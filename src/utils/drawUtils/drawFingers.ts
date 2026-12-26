@@ -1,5 +1,5 @@
 import { imagesTree, polishFingerImages, whistleFingerImages } from "../../dataset/bagpipeImages";
-import { bagpipes } from "../../dataset/bagpipes";
+import { activeNoteNames, bagpipes, coveredHoles } from "../../dataset/bagpipes";
 import { tripleChanterFingerXOffsets } from "../../dataset/bagpipesHolesPositions";
 import { BagpipeTypes, SharpNotes, SharpNotesEnum } from "../../interfaces";
 
@@ -145,14 +145,14 @@ const getHoleType = (
 export const drawFingers = (
   ctx: CanvasRenderingContext2D,
   bagpipeType: BagpipeTypes,
-  activeNote: { note: SharpNotes; octave: number },
+  activeNote: { note: SharpNotes; octave: number; chord?: string[] },
   notesNames: SharpNotesEnum[]
 ) => {
   if (!activeNote) {
     return;
   }
   const { holesPositions, fingersMaps } = bagpipes[bagpipeType];
-  const note = activeNote.note + activeNote.octave;
+  const inactiveFingers = coveredHoles(fingersMaps, activeNoteNames(bagpipeType, activeNote));
 
   const yPoses =
     holesPositions.fingersYPositions ||
@@ -162,8 +162,7 @@ export const drawFingers = (
   });
 
   yPoses.forEach((yPos, i) => {
-    if (note in fingersMaps) {
-      const inactiveFingers = fingersMaps[note];
+    if (inactiveFingers) {
       drawFinger(ctx, yPos, !inactiveFingers.includes(i), i, holeTypes[i], bagpipeType);
     }
   });

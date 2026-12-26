@@ -24,6 +24,11 @@ const bagpipeNames = {
   [BagpipeTypes.TripleChanter]: getTranslationKeyByBagpipeType(BagpipeTypes.TripleChanter),
 };
 
+// Bagpipes whose chanter can sound two notes at once: the Koza podhalańska opens
+// its f1 bore under the melody bore. Melodies with notes at the same time are
+// only for them (see findBagpipesForSong).
+export const polyphonicBagpipes: BagpipeTypes[] = [BagpipeTypes.TripleChanter];
+
 const getBagpipeData = (bagpipeType: BagpipeTypes): BagpipeConfig => {
   return {
     name: bagpipeNames[bagpipeType],
@@ -36,6 +41,7 @@ const getBagpipeData = (bagpipeType: BagpipeTypes): BagpipeConfig => {
     fingersMaps: fingersMaps[bagpipeType],
     overblownNotes: overblownNotes[bagpipeType],
     notesVelocity: notesVelocities[bagpipeType],
+    polyphonic: polyphonicBagpipes.includes(bagpipeType),
   };
 };
 
@@ -56,3 +62,21 @@ export const bagpipes: { [key: string]: BagpipeConfig } = {
 // Takes the fingered note, before transpose. Notes without an entry play at 1.
 export const getNoteVelocity = (bagpipeType: BagpipeTypes, note: string): number =>
   bagpipes[bagpipeType]?.notesVelocity?.[note] ?? 1;
+
+// The holes (or fingers) covered while `notes` sound together: a hole is open
+// when any of the notes opens it. Notes the map has no fingering for are left out.
+export const coveredHoles = (map: { [note: string]: number[] }, notes: string[]): number[] | undefined => {
+  const fingerings = notes.filter((note) => note in map).map((note) => map[note]);
+  if (!fingerings.length) return undefined;
+  return fingerings.reduce((covered, holes) => covered.filter((hole) => holes.includes(hole)));
+};
+
+// The notes of an active note to finger: the note itself, plus the ones still
+// sounding with it on a bagpipe that can play them together
+export const activeNoteNames = (
+  bagpipeType: BagpipeTypes,
+  activeNote: { note: string; octave: number; chord?: string[] }
+): string[] => [
+  activeNote.note + activeNote.octave,
+  ...(bagpipes[bagpipeType]?.polyphonic ? activeNote.chord ?? [] : []),
+];
