@@ -1,5 +1,5 @@
 import { BagpipeTypes } from '../interfaces';
-import { bagpipes, getNoteVelocity } from './bagpipes';
+import { activeNoteNames, bagpipes, getNoteVelocity } from './bagpipes';
 
 describe('getNoteVelocity', () => {
   const softened = [
@@ -20,5 +20,22 @@ describe('getNoteVelocity', () => {
   it('plays other bagpipes and unknown notes at full velocity', () => {
     expect(getNoteVelocity(BagpipeTypes.Highlander, 'G4')).toBe(1);
     expect(getNoteVelocity(BagpipeTypes.Polish, 'C3')).toBe(1);
+  });
+});
+
+describe('activeNoteNames', () => {
+  const koza = BagpipeTypes.TripleChanter;
+
+  it('fingers f1 with the melody note sounding over it', () => {
+    expect(activeNoteNames(koza, { note: 'B', octave: 4, chord: ['A4'] })).toEqual(['B4', 'A4']);
+    expect(activeNoteNames(koza, { note: 'A', octave: 4, chord: ['C#5'] })).toEqual(['A4', 'C#5']);
+  });
+
+  it('never fingers two melody notes together', () => {
+    expect(activeNoteNames(koza, { note: 'B', octave: 4, chord: ['C#5'] })).toEqual(['B4']);
+  });
+
+  it('fingers one note on other bagpipes', () => {
+    expect(activeNoteNames(BagpipeTypes.Polish, { note: 'B', octave: 4, chord: ['A4'] })).toEqual(['B4']);
   });
 });

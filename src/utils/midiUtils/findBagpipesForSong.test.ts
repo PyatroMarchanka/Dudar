@@ -32,6 +32,15 @@ describe('findBagpipesForSong', () => {
     expect(findBagpipesForSong(midi)).toEqual([BagpipeTypes.TripleChanter]);
   });
 
+  it('gives the Koza no tune with two melody notes at once', () => {
+    // g1 and a1 together: both on the melody bore
+    expect(findBagpipesForSong(melody([[71, 0, 2], [73, 0, 2], ...kozaTune]))).toEqual([]);
+  });
+
+  it('gives the Koza no tune with three notes at once', () => {
+    expect(findBagpipesForSong(melody([[69, 0, 2], [71, 0, 2], [73, 0, 2]]))).toEqual([]);
+  });
+
   it('keeps a tune for other bagpipes when one note only runs a little into the next', () => {
     const midi = melody([
       [69, 0, 1.1],
@@ -62,6 +71,10 @@ describe('ABC melodies with two notes at once', () => {
   });
 
   it('keeps a tune with f1 under the melody for the Koza only', () => {
-    expect(bagpipesFor(head + '|:[F4A4][F=B][Fc][Fd][Fc]|[F2A2][G2=B2]|cdcA|F4:|')).toEqual([BagpipeTypes.TripleChanter]);
+    expect(bagpipesFor(head + '|:[F4A4][F=B][Fc][Fd][Fc]|[F2A2][F2G2]|cdcA|F4:|')).toEqual([BagpipeTypes.TripleChanter]);
+  });
+
+  it('plays no tune with two melody notes at once', () => {
+    expect(bagpipesFor(head + '|:[F2A2][G2=B2]|cdcA|F4:|')).toEqual([]);
   });
 });

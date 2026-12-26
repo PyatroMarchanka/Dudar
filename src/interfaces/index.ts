@@ -74,6 +74,9 @@ export interface BagpipeConfig {
   notesVelocity?: BagpipeNotesVelocity;
   // Can sound two chanter notes at once (the Koza's f1 bore under the melody bore)
   polyphonic?: boolean;
+  // The notes of the second bore, the only ones that can sound under a melody
+  // note. At most one of them with one melody note at a time.
+  secondBoreNotes?: string[];
 }
 
 // The note the player is on; `chord` lists the other chanter notes still

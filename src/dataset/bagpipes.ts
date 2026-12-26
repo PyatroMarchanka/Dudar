@@ -1,7 +1,7 @@
 import { fingersMaps } from "./bagpipesFingersMaps";
 import { bagpipesImagesProperties } from "./bagpipesImageProperties";
 import { notesMaps, notesVelocities, overblownNotes } from "./bagpipesNotesMaps";
-import { BagpipeConfig, BagpipeTypes } from "../interfaces";
+import { BagpipeConfig, BagpipeTypes, SharpNotesEnum } from "../interfaces";
 import { holesPositions } from "./bagpipesHolesPositions";
 import { bagpipeImages } from "./bagpipeImages";
 import { bagpipesNotesToLines } from "./bagpipesNotesToHoles";
@@ -24,10 +24,14 @@ const bagpipeNames = {
   [BagpipeTypes.TripleChanter]: getTranslationKeyByBagpipeType(BagpipeTypes.TripleChanter),
 };
 
-// Bagpipes whose chanter can sound two notes at once: the Koza podhalańska opens
-// its f1 bore under the melody bore. Melodies with notes at the same time are
-// only for them (see findBagpipesForSong).
-export const polyphonicBagpipes: BagpipeTypes[] = [BagpipeTypes.TripleChanter];
+// Bagpipes whose chanter can sound two notes at once, with the notes of their
+// second bore. The Koza podhalańska opens its one-hole bore (f1, written A4)
+// under the melody bore, so it can sound f1 plus one melody note, never two
+// melody notes. Melodies with notes at the same time are only for them (see
+// findBagpipesForSong).
+const secondBoreNotes: { [key in BagpipeTypes]?: string[] } = {
+  [BagpipeTypes.TripleChanter]: [SharpNotesEnum.A4],
+};
 
 const getBagpipeData = (bagpipeType: BagpipeTypes): BagpipeConfig => {
   return {
@@ -41,7 +45,8 @@ const getBagpipeData = (bagpipeType: BagpipeTypes): BagpipeConfig => {
     fingersMaps: fingersMaps[bagpipeType],
     overblownNotes: overblownNotes[bagpipeType],
     notesVelocity: notesVelocities[bagpipeType],
-    polyphonic: polyphonicBagpipes.includes(bagpipeType),
+    polyphonic: !!secondBoreNotes[bagpipeType],
+    secondBoreNotes: secondBoreNotes[bagpipeType],
   };
 };
 
@@ -71,12 +76,17 @@ export const coveredHoles = (map: { [note: string]: number[] }, notes: string[])
   return fingerings.reduce((covered, holes) => covered.filter((hole) => holes.includes(hole)));
 };
 
-// The notes of an active note to finger: the note itself, plus the ones still
-// sounding with it on a bagpipe that can play them together
+// The notes of an active note to finger: the note itself, plus the one of the
+// other bore still sounding with it, on a bagpipe that has a second bore
+// (on the Koza: a melody note plus f1, or f1 plus a melody note)
 export const activeNoteNames = (
   bagpipeType: BagpipeTypes,
   activeNote: { note: string; octave: number; chord?: string[] }
-): string[] => [
-  activeNote.note + activeNote.octave,
-  ...(bagpipes[bagpipeType]?.polyphonic ? activeNote.chord ?? [] : []),
-];
+): string[] => {
+  const note = activeNote.note + activeNote.octave;
+  const secondBore = bagpipes[bagpipeType]?.secondBoreNotes;
+  if (!secondBore || !activeNote.chord?.length) return [note];
+  const isSecondBore = secondBore.includes(note);
+  const other = activeNote.chord.filter((chordNote) => secondBore.includes(chordNote) !== isSecondBore).pop();
+  return other ? [note, other] : [note];
+};
