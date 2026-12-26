@@ -59,12 +59,29 @@ const fluteUrls = {
   "D#6": "samples/flute-samples/D#6.mp3",
 };
 
+// The triple-chanter bagpipe borrows the Dudelsack's chanter and bass drone
+// samples (the bass drone G2 is played down to F2). Its middle bore sounds c1
+// all the time, so it has a long C4 drone of its own, made from the Dudelsack's
+// C5 chanter note played an octave lower and looped.
+const tripleChanterUrls = {
+  G2: "samples/ddl/G3.mp3",
+  C4: "samples/tc/C4.mp3",
+  A4: "samples/ddl/A4.mp3",
+  "A#4": "samples/ddl/A#4.mp3",
+  B4: "samples/ddl/B4.mp3",
+  C5: "samples/ddl/C5.mp3",
+  "C#5": "samples/ddl/C#5.mp3",
+  D5: "samples/ddl/D5.mp3",
+  "D#5": "samples/ddl/D#5.mp3",
+};
+
 const samplerUrls = {
   openDuda: openDudaUrls,
   belTrad: belTradUrls,
   dudelsack: dudelsackUrls,
   polish: polishUrls,
   flute: fluteUrls,
+  tripleChanter: tripleChanterUrls,
 };
 
 type SamplerKey = keyof typeof samplerUrls;
@@ -101,6 +118,8 @@ const getSamplerKey = (bagpipeType: BagpipeTypes): SamplerKey => {
       return "polish";
     case BagpipeTypes.TinWhistle:
       return "flute";
+    case BagpipeTypes.TripleChanter:
+      return "tripleChanter";
     default:
       return "openDuda";
   }
@@ -207,6 +226,7 @@ export const getDroneLength = (bagpipeType: BagpipeTypes) => {
     case BagpipeTypes.Dudelsack:
       return ddlDroneFileLengthMs;
     case BagpipeTypes.Highlander:
+    case BagpipeTypes.TripleChanter:
       return ddlDroneFileLengthMs;
     case BagpipeTypes.Polish:
       return polishDroneFileLengthMs;

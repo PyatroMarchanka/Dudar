@@ -1,5 +1,5 @@
 import { BagpipeTypes } from "../interfaces";
-import { coeff, tinWhistleImage } from "./bagpipesHolesPositions";
+import { coeff, tinWhistleImage, tripleChanterImage } from "./bagpipesHolesPositions";
 
 export interface BagpipesImagesProperties {
   main_pipe: {
@@ -161,6 +161,32 @@ export const bagpipesImagesProperties: {
       notesScale: 0.3,
       brickLeftMargin: 70,
       notesNamesLeftMargin: 4,
+      noteNameColor: "#000",
+    },
+  },
+  [BagpipeTypes.TripleChanter]: {
+    main_pipe: {
+      width: tripleChanterImage.width * tripleChanterImage.scale,
+      heigth: tripleChanterImage.height * tripleChanterImage.scale,
+      imageScale: tripleChanterImage.scale,
+      leftMargin: tripleChanterImage.leftMargin,
+      topMargin: tripleChanterImage.topMargin,
+    },
+    bg: {
+      width: 345,
+      heigth: 965,
+      imageScale: 0.5,
+      leftMargin: 60,
+      topMargin: -60,
+      opacity: 0.3,
+    },
+    notes: {
+      lineHeight: 2,
+      brickhHeight: coeff(18),
+      brickHeightHalf: coeff(18 / 2),
+      notesScale: 0.3,
+      brickLeftMargin: 45,
+      notesNamesLeftMargin: coeff(5),
       noteNameColor: "#000",
     },
   },

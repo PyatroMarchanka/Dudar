@@ -181,6 +181,38 @@ const tinWhistleHoles: BagpipeHolesPositions = {
   fingersYPositions: tinWhistleHoleCentersY.map(toWhistleCanvasY),
 };
 
+// Triple-chanter positions are measured on /images/triple-chanter/chanter.png
+// (342x727px): five holes of the right bore, then the left bore's hole, which
+// sits lower and further left.
+export const tripleChanterImage = { scale: 1, leftMargin: -187, topMargin: -178, width: 342, height: 727 };
+
+const tripleChanterHoleCenters = [
+  { x: 257, y: 290, diameter: 16 },
+  { x: 258, y: 356, diameter: 18 },
+  { x: 258, y: 439, diameter: 20 },
+  { x: 256, y: 507, diameter: 20 },
+  { x: 257, y: 580, diameter: 18 },
+  { x: 222, y: 647, diameter: 20 },
+];
+
+const toTripleChanterCanvasY = (y: number) => y * tripleChanterImage.scale + tripleChanterImage.topMargin;
+const toTripleChanterCanvasX = (x: number) => x * tripleChanterImage.scale + tripleChanterImage.leftMargin;
+
+const tripleChanterHoles: BagpipeHolesPositions = {
+  closable: tripleChanterHoleCenters.map(({ x, y, diameter }) => ({
+    yPos: toTripleChanterCanvasY(y) - diameter / 2,
+    leftMargin: toTripleChanterCanvasX(x) - diameter / 2,
+    diameter,
+  })),
+  linesYPositions: tripleChanterHoleCenters.map(({ y }) => toTripleChanterCanvasY(y)),
+  fingersYPositions: tripleChanterHoleCenters.map(({ y }) => toTripleChanterCanvasY(y)),
+};
+
+// How far left of the right bore the left bore's finger goes
+export const tripleChanterFingerXOffsets = tripleChanterHoleCenters.map(
+  ({ x }) => (x - tripleChanterHoleCenters[0].x) * tripleChanterImage.scale
+);
+
 export const holesPositions = {
   [BagpipeTypes.BelarusianTraditionalDuda]: belarusianTraditionalHoles,
   [BagpipeTypes.BelarusianNONTraditionalDuda]: belarusianNONTraditionalHoles,
@@ -189,4 +221,5 @@ export const holesPositions = {
   [BagpipeTypes.Dudelsack]: dudelsackHoles,
   [BagpipeTypes.Highlander]: highlanderHoles,
   [BagpipeTypes.TinWhistle]: tinWhistleHoles,
+  [BagpipeTypes.TripleChanter]: tripleChanterHoles,
 };

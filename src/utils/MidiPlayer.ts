@@ -432,27 +432,41 @@ export class MidiPlayer {
     this.metronom = metronome;
   };
 
+  // The notes the drones sound, written like the chanter's (in A).
+  // The triple-chanter bagpipe has the bass drone two octaves under the tonic and
+  // the chanter's middle bore sounding the fifth under the tonic (F2 and c1 in F).
+  getDroneNotes = (note: number): number[] => {
+    switch (this.bagpipeType) {
+      case BagpipeTypes.Dudelsack:
+      case BagpipeTypes.Highlander:
+        return [note - 12];
+      case BagpipeTypes.TripleChanter:
+        return [note - 12, note + 7];
+      default:
+        return [note];
+    }
+  };
+
   playDrone = (note: number) => {
     if (isFluteInstrument(this.bagpipeType)) {
       return;
     }
-    const lowDroneBagpipes = [BagpipeTypes.Dudelsack, BagpipeTypes.Highlander];
-    const droneNote = lowDroneBagpipes.includes(this.bagpipeType)
-      ? note - 12
-      : note;
-    this.keyUp(droneNote);
-    this.keyDown(droneNote, 0.3);
+    clearTimeout(this.envelopes[drone]);
+    this.getDroneNotes(note).forEach((droneNote) => {
+      this.keyUp(droneNote);
+      this.keyDown(droneNote, 0.3);
+    });
 
     const timeout = setTimeout(() => {
       if (this.isPlaying) {
-        this.playDrone(droneNote);
+        this.playDrone(note);
       }
     }, getDroneLength(this.bagpipeType));
     this.envelopes[drone] = timeout;
   };
 
   stopDrone = () => {
-    this.keyUp(this.droneNote);
+    this.getDroneNotes(this.droneNote).forEach((droneNote) => this.keyUp(droneNote));
     clearTimeout(this.envelopes[drone]);
   };
 

@@ -90,4 +90,6 @@ export const fingersMaps = {
   [BagpipeTypes.Highlander]: highlanderNotes,
   // Every whistle hole has its own finger, so fingers match the covered holes
   [BagpipeTypes.TinWhistle]: notesMaps[BagpipeTypes.TinWhistle],
+  // One finger per hole here too
+  [BagpipeTypes.TripleChanter]: notesMaps[BagpipeTypes.TripleChanter],
 };
