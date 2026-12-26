@@ -104,4 +104,13 @@ export const bagpipesNotesToLines: { [key: string]: BagpipesNotesToLines } = {
     ...tinWhistleOctaveLines(5),
     [SharpNotesEnum.A6]: 6,
   },
+  // One line per hole, top to bottom: each note sits at the hole it opens
+  [BagpipeTypes.TripleChanter]: {
+    [SharpNotesEnum["F#5"]]: 0,
+    [SharpNotesEnum.E5]: 1,
+    [SharpNotesEnum["D#5"]]: 2,
+    [SharpNotesEnum["C#5"]]: 3,
+    [SharpNotesEnum.B4]: 4,
+    [SharpNotesEnum.A4]: 5,
+  },
 };

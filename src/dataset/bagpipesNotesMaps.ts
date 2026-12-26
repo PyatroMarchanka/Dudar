@@ -116,6 +116,22 @@ const tinWhistleNotes: BagpipeNotesMap = {
   [SharpNotesEnum.A6]: [1, 2, 3, 4, 5],
 };
 
+// Triple-chanter bagpipe: one chanter stock with three bores. The middle bore
+// sounds c1 all the time, as a drone. The left bore has one hole, at the bottom:
+// opened, it sounds f1. The right bore has five holes and plays the melody, one
+// open hole for each note. With every hole covered only the drones sound.
+// Holes 0-4 are the right bore, top to bottom; hole 5 is the left bore's hole.
+// The instrument is in F (f1 g1 a1 h1 c2 d2), written here in A like the other
+// bagpipes: the key is set to F (transpose -4), see instrumentKey.ts.
+const tripleChanterNotes: BagpipeNotesMap = {
+  [SharpNotesEnum.A4]: [0, 1, 2, 3, 4], // f1, left bore
+  [SharpNotesEnum.B4]: [0, 1, 2, 3, 5], // g1
+  [SharpNotesEnum["C#5"]]: [0, 1, 2, 4, 5], // a1
+  [SharpNotesEnum["D#5"]]: [0, 1, 3, 4, 5], // h1
+  [SharpNotesEnum.E5]: [0, 2, 3, 4, 5], // c2
+  [SharpNotesEnum["F#5"]]: [1, 2, 3, 4, 5], // d2
+};
+
 // Everything from the upper tonic (A5) up is overblown
 const tinWhistleOverblownNotes = Object.keys(tinWhistleNotes).filter(
   (note) => note.endsWith("6") || ["A5", "A#5", "B5"].includes(note)
@@ -134,6 +150,7 @@ export const notesMaps = {
   [BagpipeTypes.Dudelsack]: dudelsackNotes,
   [BagpipeTypes.Highlander]: highlanderNotes,
   [BagpipeTypes.TinWhistle]: tinWhistleNotes,
+  [BagpipeTypes.TripleChanter]: tripleChanterNotes,
 };
 
 // Optional loudness of each chanter note, as a share of full velocity (1 = 100%).
