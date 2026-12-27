@@ -97,6 +97,7 @@ export const instrumentLabels: Record<string, string> = {
   ghb: 'Great Highland bagpipe',
   pl: 'Greater Poland bagpipe',
   tw: 'Tin whistle',
+  tc: 'Podhale bagpipe (Koza podhalańska)',
 };
 
 export const typeLabel = (type: string) => songTypeLabels[type] || 'Traditional';
@@ -234,6 +235,7 @@ export const pageText: Record<Lang, PageText> = {
       ghb: 'Вялікая горная валынка',
       pl: 'Вялікапольская дуда',
       tw: 'Тынавая свісцёлка',
+      tc: 'Дуда падгалянская',
     },
   },
   pl: {
@@ -288,6 +290,7 @@ export const pageText: Record<Lang, PageText> = {
       ghb: 'Szkockie dudy Great Highland',
       pl: 'Dudy wielkopolskie',
       tw: 'Tin whistle',
+      tc: 'Koza podhalańska',
     },
   },
 };
@@ -297,6 +300,22 @@ export const songPath = (id: string) => `/songs/${encodeURIComponent(id)}`;
 // runs decodeURI on the path, which leaves %2C (",") and other reserved characters
 // encoded. So only what would break the URL is escaped here, and commas stay as is.
 export const playerPath = (id: string) => `/app/play/${encodeURI(id).replace(/[?#]/g, encodeURIComponent)}`;
+
+// The instrument the app opens with for a visitor without saved settings
+const defaultInstrument = (site: Site) => (site.noun === 'flute' ? FLUTE_INSTRUMENT : 'bd');
+
+// The player link of a song, or of one of its versions. A song that isn't for the
+// site's default instrument (e.g. only for the Koza podhalańska or the Greater
+// Poland bagpipe) carries its own bagpipe, ?bagpipe=tc, the way a shared link does,
+// so the player doesn't open it on a bagpipe it has no notes for.
+export const songPlayerHref = (song: Song, site: Site, versionId = '') => {
+  const params = new URLSearchParams();
+  if (versionId) params.set('v', versionId);
+  const bagpipes = song.bagpipesToPlay || [];
+  if (bagpipes.length && !bagpipes.includes(defaultInstrument(site))) params.set('bagpipe', bagpipes[0]);
+  const query = params.toString();
+  return `${playerPath(song.id)}${query ? `?${query}` : ''}`;
+};
 
 const backendUrl = (env: Env) => (env.REACT_APP_BACKEND_URL || env.BACKEND_URL || '').replace(/\/$/, '');
 
@@ -584,7 +603,7 @@ export const renderSongPage = (song: Song, songs: Song[], site: Site, lang: Lang
 <ul>${versions
           .map((version) => {
             const meta = [version.author, version.level && text.levels[version.level]].filter(Boolean).join(' · ');
-            const href = `${playerPath(song.id)}${version.id ? `?v=${encodeURIComponent(version.id)}` : ''}`;
+            const href = songPlayerHref(song, site, version.id);
             return `<li><span class="info">${esc(version.label)}${meta ? `<span class="meta">${esc(meta)}</span>` : ''}</span><a href="${esc(href)}" rel="nofollow">${esc(text.play)}</a></li>`;
           })
           .join('')}</ul>
@@ -592,7 +611,7 @@ export const renderSongPage = (song: Song, songs: Song[], site: Site, lang: Lang
       : '';
 
   const body = `
-<a class="back" id="back-to-player" href="${esc(playerPath(song.id))}">← ${esc(text.backToPlayer)}</a>
+<a class="back" id="back-to-player" href="${esc(songPlayerHref(song, site))}">← ${esc(text.backToPlayer)}</a>
 <script>
 // Came here from the player: go back in history so the player keeps its place
 document.getElementById('back-to-player').addEventListener('click', function (e) {
@@ -608,7 +627,7 @@ document.getElementById('back-to-player').addEventListener('click', function (e)
 ${breadcrumbHtml(crumbs.map((c, i) => (i === crumbs.length - 1 ? { name: c.name } : c)))}
 <h1>${esc(song.name)}</h1>
 <p class="subtitle">${latin ? `${esc(latin)} · ` : ''}${esc(text.subtitle(shownType, nounText))}</p>
-<p><a class="play" href="${esc(playerPath(song.id))}">${esc(text.playOn(nounText))}</a></p>
+<p><a class="play" href="${esc(songPlayerHref(song, site))}">${esc(text.playOn(nounText))}</a></p>
 <p>${esc(text.playIntro(song.name))}</p>
 ${versionsHtml}
 ${song.about ? `<h2>${esc(text.aboutSong)}</h2>\n<p lang="${textLang(song.about)}">${esc(song.about.trim()).replace(/\n+/g, '</p><p>')}</p>` : ''}
