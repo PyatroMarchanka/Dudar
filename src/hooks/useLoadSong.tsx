@@ -7,11 +7,11 @@ import { notesMaps } from '../dataset/bagpipesNotesMaps';
 import { SharpNotesEnum } from '../interfaces';
 import { songApi } from '../api/songClient';
 import { useLocation, useParams } from 'react-router-dom';
-import { findSongInListById, getFirstSongFromList } from '../dataset/songs/utils';
+import { decodeSongId, findSongInListById, getFirstSongFromList } from '../dataset/songs/utils';
 import { useSongList } from './useSongLIst';
 import { useSong } from './useSong';
 import { pickVersionId, readVersionParam, songBagpipes, songWithVersion } from '../dataset/songs/versions';
-import { loadUserProfile } from '../api/appData';
+import { loadSongList, loadUserProfile } from '../api/appData';
 import { currentBrand } from '../brand';
 import { keyForInstrument } from '../utils/instrumentKey';
 
@@ -61,16 +61,18 @@ export const useLoadSong = () => {
   settingsRef.current = { bagpipeType, transpose };
   const switchedForSong = useRef<string>();
   useEffect(() => {
-    if (!(songId && listsByBagpipe) || switchedForSong.current === songId) return;
-    const song = findSongInListById(songId, listsByBagpipe);
-    if (!song) return;
+    if (!songId || switchedForSong.current === songId) return;
     let cancelled = false;
-    loadUserProfile()
-      .catch(() => undefined)
+    // listsByBagpipe holds only the current bagpipe's songs, so the song is looked
+    // up in the whole catalog
+    Promise.all([loadSongList().catch(() => [] as Song[]), loadUserProfile().catch(() => undefined)])
       // The next task: the settings from the profile are in the state by then
-      .then(() => new Promise((resolve) => setTimeout(resolve)))
-      .then(() => {
+      .then(([songs]) => new Promise<Song[]>((resolve) => setTimeout(() => resolve(songs))))
+      .then((songs) => {
         if (cancelled) return;
+        const id = decodeSongId(songId);
+        const song = songs.find((item) => item.id === songId || item.id === id);
+        if (!song) return;
         switchedForSong.current = songId;
         const bagpipes = songBagpipes(song).filter((bagpipe) => currentBrand.instruments.includes(bagpipe));
         const { bagpipeType: current, transpose: currentTranspose } = settingsRef.current;
@@ -83,7 +85,7 @@ export const useLoadSong = () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [songId, listsByBagpipe]);
+  }, [songId]);
 
   const playableNotes = useMemo(
     () => Object.keys(notesMaps[bagpipeType] ?? {}).map((note) => convertNoteToMidiPitch(note as SharpNotesEnum)),
