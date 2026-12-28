@@ -52,18 +52,21 @@ export const findSongVariantInList = (
 
 const fourToFourTicks = 480 * 4;
 
+// One bar, the length of the public/midi/common/metronome-X-Y.mid file
 const timeSignaturesToTicks = {
+  "2/4": (fourToFourTicks * 2) / 4,
   "3/4": (fourToFourTicks * 3) / 4,
   "4/4": (fourToFourTicks * 4) / 4,
   "5/4": (fourToFourTicks * 5) / 4,
   "6/4": (fourToFourTicks * 6) / 4,
-  "6/8": (fourToFourTicks * 6) / 4,
+  "6/8": (fourToFourTicks * 6) / 8,
   "7/8": (fourToFourTicks * 7) / 8,
   "5/8": (fourToFourTicks * 5) / 8,
   "8/8": (fourToFourTicks * 8) / 8,
   "9/8": (fourToFourTicks * 9) / 8,
   "10/8": (fourToFourTicks * 10) / 8,
   "11/8": (fourToFourTicks * 11) / 8,
+  "12/8": (fourToFourTicks * 12) / 8,
 };
 export const getTicksPerBeatByTimeSignature = (
   timeSignature: TimeSignatures

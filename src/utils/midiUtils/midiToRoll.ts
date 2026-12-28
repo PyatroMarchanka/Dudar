@@ -2,6 +2,7 @@ import { Midi } from '@tonejs/midi';
 import { TimeSignatures } from '../../dataset/songs/interfaces';
 import { BagpipeTypes } from '../../interfaces';
 import { fixMidiDataOctaves } from './fixMidiDataOctaves';
+import { isWrittenForInstrument } from './isWrittenForInstrument';
 import {
   getBarTicks,
   transposeToKey,
@@ -37,7 +38,8 @@ const DEFAULT_BPM = 100;
 
 // Turns a catalog .mid file into the notes the editor works with. The notes
 // are what the player plays from the file: the first track that has notes,
-// with the lowest octave moved to 4 like prepareSongMidi does, so the result
+// with the lowest octave moved to 4 like the player does (unless the file is
+// already written for the bagpipe), so the result
 // sounds and is fingered the same. Throws when the file can't be expressed as
 // a roll.
 export const midiToRoll = (
@@ -69,7 +71,7 @@ export const midiToRoll = (
   }
 
   // Same shift the player applies on load
-  fixMidiDataOctaves(midi);
+  if (!isWrittenForInstrument(midi, bagpipeType)) fixMidiDataOctaves(midi);
   const notes = midi.tracks.find((track) => track.notes.length)!.notes;
 
   const scale = ROLL_PPQ / midi.header.ppq;

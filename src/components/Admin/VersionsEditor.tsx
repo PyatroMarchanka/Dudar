@@ -5,7 +5,7 @@ import { describeAdminError } from '../../api/adminMelodies';
 import { BpmInput } from './BpmInput';
 import { Song, SongVersion, TimeSignatures, versionLevels } from '../../dataset/songs/interfaces';
 
-const TIME_SIGNATURES: TimeSignatures[] = ['3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '8/8', '9/8', '10/8', '11/8'];
+const TIME_SIGNATURES: TimeSignatures[] = ['2/4', '3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '8/8', '9/8', '10/8', '11/8', '12/8'];
 
 // The form of one version, with the tempo in real BPM
 interface VersionForm {

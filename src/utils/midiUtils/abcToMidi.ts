@@ -10,6 +10,7 @@ import { normalizeAbcMidi } from "./normalizeAbcMidi";
 // Anything else (including time signatures the app otherwise supports, like
 // 8/8 and 10/8, which have no metronome file) falls back to 4/4.
 const METRONOME_TIME_SIGNATURES: TimeSignatures[] = [
+  "2/4",
   "3/4",
   "4/4",
   "5/4",
@@ -18,6 +19,7 @@ const METRONOME_TIME_SIGNATURES: TimeSignatures[] = [
   "7/8",
   "9/8",
   "11/8",
+  "12/8",
 ];
 
 const meterToTimeSignature = (meter: { num: number; den?: number }): TimeSignatures => {
