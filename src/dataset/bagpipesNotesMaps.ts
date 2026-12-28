@@ -139,7 +139,7 @@ const tripleChanterNotes: BagpipeNotesMap = {
 // hole opened at a time from the bottom up. Holes are numbered top to bottom.
 // The chanter plays c1 d1 e1 fis1 g1 a1 h1 c2 over a d drone, so its tonic is d
 // and c1 is a subtonic under it. Written here in A like the other bagpipes
-// (G4 A4 B4 C#5 D5 E5 F#5 G5): the key is set to D, see instrumentKey.ts.
+// (G4 A4 B4 C#5 D5 E5 F#5 G5): the key is set to E flat, see instrumentKey.ts.
 // The finger chart gives the top note (c2, written G5) the same fingering as d1:
 // only the bottom hole open.
 const zywiecNotes: BagpipeNotesMap = {
