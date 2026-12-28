@@ -7,6 +7,7 @@ describe('getNoteVelocity', () => {
     BagpipeTypes.BelarusianNONTraditionalDuda,
     BagpipeTypes.BelarusianOpenDuda,
     BagpipeTypes.Polish,
+    BagpipeTypes.Zywiec,
   ];
 
   it.each(softened)('goes from 50%% on the lowest note to 100%% on the top note of %s', (type) => {

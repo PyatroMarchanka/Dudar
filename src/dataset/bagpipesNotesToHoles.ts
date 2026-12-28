@@ -114,4 +114,16 @@ export const bagpipesNotesToLines: { [key: string]: BagpipesNotesToLines } = {
     [SharpNotesEnum.B4]: 4,
     [SharpNotesEnum.A4]: 5,
   },
+  // Each note sits at the hole it opens, top to bottom; with every hole covered
+  // (G4) it sits under the bottom hole. G5 opens the bottom hole, like A4.
+  [BagpipeTypes.Zywiec]: {
+    [SharpNotesEnum["F#5"]]: 0,
+    [SharpNotesEnum.E5]: 1,
+    [SharpNotesEnum.D5]: 2,
+    [SharpNotesEnum["C#5"]]: 3,
+    [SharpNotesEnum.B4]: 4,
+    [SharpNotesEnum.A4]: 5,
+    [SharpNotesEnum.G5]: 5,
+    [SharpNotesEnum.G4]: 6,
+  },
 };

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { store } from '../context';
 import { Song } from '../dataset/songs/interfaces';
 import { convertNoteToMidiPitch, prepareSongMidi } from '../utils/midiUtils';
@@ -7,10 +7,13 @@ import { notesMaps } from '../dataset/bagpipesNotesMaps';
 import { SharpNotesEnum } from '../interfaces';
 import { songApi } from '../api/songClient';
 import { useLocation, useParams } from 'react-router-dom';
-import { findSongInListById, getFirstSongFromList } from '../dataset/songs/utils';
+import { decodeSongId, findSongInListById, getFirstSongFromList } from '../dataset/songs/utils';
 import { useSongList } from './useSongLIst';
 import { useSong } from './useSong';
-import { pickVersionId, readVersionParam, songWithVersion } from '../dataset/songs/versions';
+import { pickVersionId, readVersionParam, songBagpipes, songWithVersion } from '../dataset/songs/versions';
+import { loadSongList, loadUserProfile } from '../api/appData';
+import { currentBrand } from '../brand';
+import { keyForInstrument } from '../utils/instrumentKey';
 
 export const useLoadSong = () => {
   const params: any = useParams();
@@ -24,6 +27,8 @@ export const useLoadSong = () => {
     setIsPlaying,
     setProgress,
     setTempo,
+    setBagpipeType,
+    setTranspose,
   } = useContext(store);
 
   const onStop = () => {
@@ -46,6 +51,41 @@ export const useLoadSong = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songId, listsByBagpipe, versionId, bagpipeType]);
+
+  // A song opened by its link plays on a bagpipe it is for. When it has no version
+  // for the bagpipe in the settings (a Koza-only song while on the Belarusian duda),
+  // the player switches to the song's first bagpipe, as a ?bagpipe= link does.
+  // Once per song, after the saved settings are applied, so they don't switch it
+  // back and a bagpipe chosen afterwards stands. Not saved to the user's settings.
+  const settingsRef = useRef({ bagpipeType, transpose });
+  settingsRef.current = { bagpipeType, transpose };
+  const switchedForSong = useRef<string>();
+  useEffect(() => {
+    if (!songId || switchedForSong.current === songId) return;
+    let cancelled = false;
+    // listsByBagpipe holds only the current bagpipe's songs, so the song is looked
+    // up in the whole catalog
+    Promise.all([loadSongList().catch(() => [] as Song[]), loadUserProfile().catch(() => undefined)])
+      // The next task: the settings from the profile are in the state by then
+      .then(([songs]) => new Promise<Song[]>((resolve) => setTimeout(() => resolve(songs))))
+      .then((songs) => {
+        if (cancelled) return;
+        const id = decodeSongId(songId);
+        const song = songs.find((item) => item.id === songId || item.id === id);
+        if (!song) return;
+        switchedForSong.current = songId;
+        const bagpipes = songBagpipes(song).filter((bagpipe) => currentBrand.instruments.includes(bagpipe));
+        const { bagpipeType: current, transpose: currentTranspose } = settingsRef.current;
+        if (!bagpipes.length || bagpipes.includes(current)) return;
+        setBagpipeType(bagpipes[0]);
+        const key = keyForInstrument(bagpipes[0], currentTranspose);
+        if (key !== currentTranspose) setTranspose(key);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [songId]);
 
   const playableNotes = useMemo(
     () => Object.keys(notesMaps[bagpipeType] ?? {}).map((note) => convertNoteToMidiPitch(note as SharpNotesEnum)),
