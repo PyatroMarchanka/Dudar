@@ -88,7 +88,7 @@ export const MAX_ROLL_NOTES = 3_000;
 export const MAX_ROLL_BARS = 500;
 
 // Meters that have a public/midi/common/metronome-X-Y.mid file
-export const ROLL_TIME_SIGNATURES: TimeSignatures[] = ['3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '9/8', '11/8'];
+export const ROLL_TIME_SIGNATURES: TimeSignatures[] = ['2/4', '3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '9/8', '11/8', '12/8'];
 
 export const createRoll = (bagpipeType: BagpipeTypes): MelodyRoll => ({
   version: 1,

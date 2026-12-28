@@ -20,6 +20,7 @@ export enum SongTypes {
 }
 
 export type TimeSignatures =
+  | "2/4"
   | "3/4"
   | "4/4"
   | "5/4"
@@ -29,7 +30,8 @@ export type TimeSignatures =
   | "8/8"
   | "9/8"
   | "10/8"
-  | "11/8";
+  | "11/8"
+  | "12/8";
 
 export type VersionLevel = 'basic' | 'intermediate' | 'advanced';
 export const versionLevels: VersionLevel[] = ['basic', 'intermediate', 'advanced'];
