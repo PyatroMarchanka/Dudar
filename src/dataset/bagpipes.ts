@@ -22,7 +22,7 @@ const bagpipeNames = {
   [BagpipeTypes.Highlander]: getTranslationKeyByBagpipeType(BagpipeTypes.Highlander),
   [BagpipeTypes.TinWhistle]: getTranslationKeyByBagpipeType(BagpipeTypes.TinWhistle),
   [BagpipeTypes.TripleChanter]: getTranslationKeyByBagpipeType(BagpipeTypes.TripleChanter),
-  [BagpipeTypes.Zywiec]: getTranslationKeyByBagpipeType(BagpipeTypes.Zywiec),
+  [BagpipeTypes.Silesian]: getTranslationKeyByBagpipeType(BagpipeTypes.Silesian),
 };
 
 // Bagpipes whose chanter can sound two notes at once, with the notes of their
@@ -62,7 +62,7 @@ export const bagpipes: { [key: string]: BagpipeConfig } = {
   [BagpipeTypes.Highlander]: getBagpipeData(BagpipeTypes.Highlander),
   [BagpipeTypes.TinWhistle]: getBagpipeData(BagpipeTypes.TinWhistle),
   [BagpipeTypes.TripleChanter]: getBagpipeData(BagpipeTypes.TripleChanter),
-  [BagpipeTypes.Zywiec]: getBagpipeData(BagpipeTypes.Zywiec),
+  [BagpipeTypes.Silesian]: getBagpipeData(BagpipeTypes.Silesian),
 };
 
 // Share of full velocity for a chanter note ("E4"), from the bagpipe's notesVelocity.

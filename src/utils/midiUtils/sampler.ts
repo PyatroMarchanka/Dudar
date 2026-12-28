@@ -75,6 +75,18 @@ const tripleChanterUrls = {
   "D#5": "samples/ddl/D#5.mp3",
 };
 
+// The Gajdy śląskie in low E flat (C#4 to C#5) borrow the Polish bagpipe's
+// chanter, whose lowest sample (F#4) is the closest to their range. Their drone
+// is the Polish drone pitched up from B to E flat (samples/sl/D#3.mp3, same length).
+const silesianUrls = {
+  "D#3": "samples/sl/D#3.mp3",
+  "F#4": "samples/polish-duda/F#3.mp3",
+  "A#4": "samples/polish-duda/A#3.mp3",
+  B4: "samples/polish-duda/B3.mp3",
+  "C#5": "samples/polish-duda/C#4.mp3",
+  "D#5": "samples/polish-duda/D#4.mp3",
+};
+
 const samplerUrls = {
   openDuda: openDudaUrls,
   belTrad: belTradUrls,
@@ -82,6 +94,7 @@ const samplerUrls = {
   polish: polishUrls,
   flute: fluteUrls,
   tripleChanter: tripleChanterUrls,
+  silesian: silesianUrls,
 };
 
 type SamplerKey = keyof typeof samplerUrls;
@@ -109,10 +122,10 @@ const createSampler = (key: SamplerKey): SamplerEntry => {
 
 const getSamplerKey = (bagpipeType: BagpipeTypes): SamplerKey => {
   switch (bagpipeType) {
-    // The Belarusian duda's samples cover the Dudy żywieckie's range in E flat
     case BagpipeTypes.BelarusianTraditionalDuda:
-    case BagpipeTypes.Zywiec:
       return "belTrad";
+    case BagpipeTypes.Silesian:
+      return "silesian";
     case BagpipeTypes.Dudelsack:
     case BagpipeTypes.Highlander:
       return "dudelsack";
@@ -163,9 +176,9 @@ const getSampler = (bagpipeType: BagpipeTypes): Tone.Sampler => getSamplerEntry(
 const getVelocity = (bagpipeType: BagpipeTypes, volume: number) => {
   switch (bagpipeType) {
     case BagpipeTypes.BelarusianTraditionalDuda:
-    case BagpipeTypes.Zywiec:
       return 1;
     case BagpipeTypes.Polish:
+    case BagpipeTypes.Silesian:
       return volume + 1;
     default:
       return volume;
@@ -222,7 +235,6 @@ export const polishDroneFileLengthMs = 25000;
 export const getDroneLength = (bagpipeType: BagpipeTypes) => {
   switch (bagpipeType) {
     case BagpipeTypes.BelarusianTraditionalDuda:
-    case BagpipeTypes.Zywiec:
       return bdDroneFileLengthMs;
     case BagpipeTypes.BelarusianOpenDuda:
     case BagpipeTypes.BelarusianNONTraditionalDuda:
@@ -233,6 +245,7 @@ export const getDroneLength = (bagpipeType: BagpipeTypes) => {
     case BagpipeTypes.TripleChanter:
       return ddlDroneFileLengthMs;
     case BagpipeTypes.Polish:
+    case BagpipeTypes.Silesian:
       return polishDroneFileLengthMs;
     default:
       return bndDroneFileLengthMs;
