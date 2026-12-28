@@ -4,7 +4,7 @@ import { BagpipeTypes } from '../interfaces';
 const transposeB = 2;
 const transposeBFlat = 1;
 const transposeF = -4;
-const transposeD = 5;
+const transposeEFlat = 6;
 
 const pitchClass = (transpose: number) => ((transpose % 12) + 12) % 12;
 
@@ -12,11 +12,11 @@ const pitchClass = (transpose: number) => ((transpose % 12) + 12) % 12;
 // the key to move to from any other.
 // The Great Polish bagpipe plays only in B or B flat (A sharp).
 // The triple-chanter bagpipe plays only in F.
-// The Dudy żywieckie play in D.
+// The Dudy żywieckie play in E flat.
 const instrumentKeys: { [key in BagpipeTypes]?: number[] } = {
   [BagpipeTypes.Polish]: [transposeBFlat, transposeB],
   [BagpipeTypes.TripleChanter]: [transposeF],
-  [BagpipeTypes.Zywiec]: [transposeD],
+  [BagpipeTypes.Zywiec]: [transposeEFlat],
 };
 
 // Switching to such a bagpipe keeps an allowed key, in any octave, and moves

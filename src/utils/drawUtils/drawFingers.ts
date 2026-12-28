@@ -57,13 +57,14 @@ const getXpos = (
         firstRightHandIdx: 3,
         xOffsets: tripleChanterFingerXOffsets,
       };
-    // Six front holes, no thumb hole: left hand on the top three, right hand below
+    // Six front holes, no thumb hole: left hand on the top three, right hand below.
+    // Fingers sit on the right half of the chanter and, lifted, stand out past its edge.
     case BagpipeTypes.Zywiec:
       return {
         backXposNormal: 0,
         backXposActive: 0,
-        xPosNormal: 40,
-        xPosNormalActive: 52,
+        xPosNormal: 44,
+        xPosNormalActive: 72,
         fingerSize: 36,
         yOffset: 18,
         backFingerIdx: undefined,
@@ -111,6 +112,7 @@ const drawFinger = (
   // The whistle's metal body uses its own steel/charcoal markers instead of the
   // skin-toned finger icons used on the bagpipes, and has no left/right coloring.
   // The Polish chanter gets its own set with a light edge.
+  // The Koza podhalańska and the Dudy żywieckie, dark chanters, get a white outline.
   const hand = idx >= firstRightHandIdx ? "right" : "left";
   const state = isActive ? "active" : "inactive";
   const image =
@@ -118,7 +120,7 @@ const drawFinger = (
       ? whistleFingerImages[state]
       : bagpipeType === BagpipeTypes.Polish
       ? polishFingerImages[hand][state]
-      : bagpipeType === BagpipeTypes.TripleChanter
+      : bagpipeType === BagpipeTypes.TripleChanter || bagpipeType === BagpipeTypes.Zywiec
       ? kozaFingerImages[hand][state]
       : (imagesTree as any)[hand][state][holeType];
   ctx.drawImage(image, xPos, yPos - yOffset, fingerSize, fingerSize);

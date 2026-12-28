@@ -109,7 +109,7 @@ const createSampler = (key: SamplerKey): SamplerEntry => {
 
 const getSamplerKey = (bagpipeType: BagpipeTypes): SamplerKey => {
   switch (bagpipeType) {
-    // The Belarusian duda's samples cover the Dudy żywieckie's range in D
+    // The Belarusian duda's samples cover the Dudy żywieckie's range in E flat
     case BagpipeTypes.BelarusianTraditionalDuda:
     case BagpipeTypes.Zywiec:
       return "belTrad";

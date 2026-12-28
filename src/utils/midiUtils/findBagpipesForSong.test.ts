@@ -112,10 +112,10 @@ describe('Dudy żywieckie melodies', () => {
       return findBagpipesForSong(new Midi(buffer)).includes(bagpipeType);
     });
 
-  // D Mixolydian over the d drone, down to the c1 subtonic
-  const tune = 'X:1\nT:Zywiec\nM:2/4\nL:1/8\nK:D\n|:DFAF|GFED|=CDEF|GA=cB|AGFE|D4:|';
+  // E flat Mixolydian over the drone, down to the subtonic
+  const tune = 'X:1\nT:Zywiec\nM:2/4\nL:1/8\nK:Eb\n|:EGBG|AGFE|_DEFG|AB_dc|BAGF|E4:|';
 
-  it('plays a D tune in its scale on the Dudy żywieckie', () => {
+  it('plays an E flat tune in its scale on the Dudy żywieckie', () => {
     expect(bagpipesFor(tune)).toContain(BagpipeTypes.Zywiec);
   });
 
