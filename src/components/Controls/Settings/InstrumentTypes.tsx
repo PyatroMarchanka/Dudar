@@ -23,19 +23,17 @@ export const InstrumentTypes = () => {
     setTranspose,
   } = useContext(store);
 
-  const belarusianDudaTypes = [
-    BagpipeTypes.BelarusianTraditionalDuda,
-    BagpipeTypes.BelarusianOpenDuda,
-    BagpipeTypes.BelarusianNONTraditionalDuda,
+  // Bagpipes of one country share a row: it shows the chosen one (or the first),
+  // and the + button opens the list of them all
+  const bagpipeGroups = [
+    [
+      BagpipeTypes.BelarusianTraditionalDuda,
+      BagpipeTypes.BelarusianOpenDuda,
+      BagpipeTypes.BelarusianNONTraditionalDuda,
+    ],
+    [BagpipeTypes.Polish, BagpipeTypes.TripleChanter, BagpipeTypes.Silesian],
   ];
-  const otherTypes = [
-    BagpipeTypes.Polish,
-    BagpipeTypes.Dudelsack,
-    BagpipeTypes.Highlander,
-    BagpipeTypes.TripleChanter,
-    BagpipeTypes.Silesian,
-  ];
-
+  const otherTypes = [BagpipeTypes.Dudelsack, BagpipeTypes.Highlander];
 
   const onChange = (bagpipeType: BagpipeTypes) => {
     setBagpipeType(bagpipeType);
@@ -69,36 +67,40 @@ export const InstrumentTypes = () => {
 
   return (
     <InstrumentTypesContainer>
-      <BelDuda>
-      <TypeItem
-        key={"belarusianDudaTypes"}
-        onClick={() => onChange(BagpipeTypes.BelarusianTraditionalDuda)}
-      >
-        <RedRadio
-          checked={belarusianDudaTypes.includes(bagpipeType)}
-          name="radio-button-demo"
-          inputProps={{ "aria-label": "C" }}
-        />
-        <BigTitle>
-          {t(`dudas.${bagpipes[belarusianDudaTypes.includes(bagpipeType) ? bagpipeType : BagpipeTypes.BelarusianTraditionalDuda].name}`)}
-        </BigTitle>
-      </TypeItem>
+      {bagpipeGroups.map((group) => {
+        const shown = group.includes(bagpipeType) ? bagpipeType : group[0];
+        return (
+          <BagpipeGroup key={group[0]}>
+            <TypeItem onClick={() => onChange(shown)}>
+              <RedRadio
+                checked={group.includes(bagpipeType)}
+                name="radio-button-demo"
+                inputProps={{ "aria-label": "C" }}
+              />
+              <BigTitle>{t(`dudas.${bagpipes[shown].name}`)}</BigTitle>
+            </TypeItem>
 
-      <Modal
-        triggerComponent={<IconButton><Icon type="material" fill={settingsColors.ink} Icon={Add} /></IconButton>}
-      >
-        {belarusianDudaTypes.map((type, i) => (
-        <TypeItem key={type} onClick={() => onChange(type as BagpipeTypes)}>
-          <RedRadio
-            checked={type === bagpipeType}
-            name="radio-button-demo"
-            inputProps={{ "aria-label": "C" }}
-          />
-          <BigTitle>{t(`dudas.${bagpipes[type].name}`)}</BigTitle>
-        </TypeItem>
-      ))}
-      </Modal>
-      </BelDuda>
+            <Modal
+              triggerComponent={
+                <IconButton>
+                  <Icon type="material" fill={settingsColors.ink} Icon={Add} />
+                </IconButton>
+              }
+            >
+              {group.map((type) => (
+                <TypeItem key={type} onClick={() => onChange(type)}>
+                  <RedRadio
+                    checked={type === bagpipeType}
+                    name="radio-button-demo"
+                    inputProps={{ "aria-label": "C" }}
+                  />
+                  <BigTitle>{t(`dudas.${bagpipes[type].name}`)}</BigTitle>
+                </TypeItem>
+              ))}
+            </Modal>
+          </BagpipeGroup>
+        );
+      })}
       {otherTypes.map((type, i) => (
         <TypeItem key={type} onClick={() => onChange(type as BagpipeTypes)}>
           <RedRadio
@@ -113,7 +115,7 @@ export const InstrumentTypes = () => {
   );
 };
 
-const BelDuda = styled.div`
+const BagpipeGroup = styled.div`
   display: flex;
   flex-direction: row;
   justify-content: space-between;
