@@ -100,7 +100,7 @@ describe('ABC melodies with two notes at once', () => {
   });
 });
 
-describe('Dudy żywieckie melodies', () => {
+describe('Gajdy śląskie melodies', () => {
   const { abcToMidi } = require('./abcToMidi');
   const { notesMaps } = require('../../dataset/bagpipesNotesMaps');
   const { convertNoteToMidiPitch } = require('./noteUtils');
@@ -113,10 +113,10 @@ describe('Dudy żywieckie melodies', () => {
     });
 
   // E flat Mixolydian over the drone, down to the subtonic
-  const tune = 'X:1\nT:Zywiec\nM:2/4\nL:1/8\nK:Eb\n|:EGBG|AGFE|_DEFG|AB_dc|BAGF|E4:|';
+  const tune = 'X:1\nT:Silesian\nM:2/4\nL:1/8\nK:Eb\n|:EGBG|AGFE|_DEFG|AB_dc|BAGF|E4:|';
 
-  it('plays an E flat tune in its scale on the Dudy żywieckie', () => {
-    expect(bagpipesFor(tune)).toContain(BagpipeTypes.Zywiec);
+  it('plays an E flat tune in its scale on the Gajdy śląskie', () => {
+    expect(bagpipesFor(tune)).toContain(BagpipeTypes.Silesian);
   });
 
   it('leaves its tunes playable on other bagpipes too', () => {

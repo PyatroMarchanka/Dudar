@@ -135,14 +135,14 @@ const tripleChanterNotes: BagpipeNotesMap = {
   [SharpNotesEnum["F#5"]]: [1, 2, 3, 4, 5], // d2
 };
 
-// Dudy żywieckie (Żywiec bagpipe): six holes on the front, closed fingering, one
+// Gajdy śląskie (Silesian bagpipe): six holes on the front, closed fingering, one
 // hole opened at a time from the bottom up. Holes are numbered top to bottom.
 // The chanter plays c1 d1 e1 fis1 g1 a1 h1 c2 over a d drone, so its tonic is d
 // and c1 is a subtonic under it. Written here in A like the other bagpipes
-// (G4 A4 B4 C#5 D5 E5 F#5 G5): the key is set to E flat, see instrumentKey.ts.
+// (G4 A4 B4 C#5 D5 E5 F#5 G5): the key is set to low E flat (transpose -6), see instrumentKey.ts.
 // The finger chart gives the top note (c2, written G5) the same fingering as d1:
 // only the bottom hole open.
-const zywiecNotes: BagpipeNotesMap = {
+const silesianNotes: BagpipeNotesMap = {
   [SharpNotesEnum.G4]: [0, 1, 2, 3, 4, 5],
   [SharpNotesEnum.A4]: [0, 1, 2, 3, 4],
   [SharpNotesEnum.B4]: [0, 1, 2, 3, 5],
@@ -172,7 +172,7 @@ export const notesMaps = {
   [BagpipeTypes.Highlander]: highlanderNotes,
   [BagpipeTypes.TinWhistle]: tinWhistleNotes,
   [BagpipeTypes.TripleChanter]: tripleChanterNotes,
-  [BagpipeTypes.Zywiec]: zywiecNotes,
+  [BagpipeTypes.Silesian]: silesianNotes,
 };
 
 // Optional loudness of each chanter note, as a share of full velocity (1 = 100%).
@@ -234,7 +234,7 @@ const belarusianOpenDudaVelocity: BagpipeNotesVelocity = {
   [SharpNotesEnum.A5]: 1,
 };
 
-const zywiecVelocity: BagpipeNotesVelocity = {
+const silesianVelocity: BagpipeNotesVelocity = {
   [SharpNotesEnum.G4]: 0.5,
   [SharpNotesEnum.A4]: 0.57,
   [SharpNotesEnum.B4]: 0.64,
@@ -250,5 +250,5 @@ export const notesVelocities: { [key: string]: BagpipeNotesVelocity } = {
   [BagpipeTypes.BelarusianNONTraditionalDuda]: belarusianNONTraditionalDudaVelocity,
   [BagpipeTypes.BelarusianOpenDuda]: belarusianOpenDudaVelocity,
   [BagpipeTypes.Polish]: polishDudaVelocity,
-  [BagpipeTypes.Zywiec]: zywiecVelocity,
+  [BagpipeTypes.Silesian]: silesianVelocity,
 };

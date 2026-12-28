@@ -107,13 +107,13 @@ const srcs = {
     bgImage: "/images/triple-chanter/bg.png",
   },
   // Six holes on the front, none on the back
-  [BagpipeTypes.Zywiec]: {
-    mainPipe: "/images/zywiec/chanter.png",
+  [BagpipeTypes.Silesian]: {
+    mainPipe: "/images/silesian/chanter.png",
     activeHoleImage: "/images/piston_open.svg",
     backActiveHoleImage: "/images/piston_open.svg",
     closedHoleImage: "/images/piston_closed.svg",
     backClosedHoleImage: "/images/piston_closed.svg",
-    bgImage: "/images/zywiec/bg.png",
+    bgImage: "/images/silesian/bg.png",
   },
 };
 
@@ -134,7 +134,7 @@ export const bagpipeImages = {
   [BagpipeTypes.Highlander]: getBagpipeImages(BagpipeTypes.Highlander),
   [BagpipeTypes.TinWhistle]: getBagpipeImages(BagpipeTypes.TinWhistle),
   [BagpipeTypes.TripleChanter]: getBagpipeImages(BagpipeTypes.TripleChanter),
-  [BagpipeTypes.Zywiec]: getBagpipeImages(BagpipeTypes.Zywiec),
+  [BagpipeTypes.Silesian]: getBagpipeImages(BagpipeTypes.Silesian),
 };
 
 const srcToImage = (src: string) => {
