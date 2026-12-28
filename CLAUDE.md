@@ -14,7 +14,6 @@ The project uses npm (`package-lock.json`, `packageManager: npm`), even though t
 - `npm run build`: production build into `build/`
 - `npm test`: Jest via react-scripts (watch mode). Run one file with `npm test -- src/path/to/file.test.ts`. The only tests so far are `src/components/MusicSheets/notation.test.ts`.
 - `npx tsc --noEmit`: type-check. There is no separate lint script; ESLint (`react-app` config) runs inside start and build.
-- `npm run songlist` points at a `load.ts` that no longer exists.
 
 Prettier config (`.prettierrc.js`): 120 columns, single quotes, trailing commas `es5`. Older files still use double quotes.
 
