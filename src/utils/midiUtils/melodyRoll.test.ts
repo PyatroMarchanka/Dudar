@@ -205,6 +205,14 @@ describe('melody key', () => {
     expect(getKeyTranspose({}, -9)).toBe(-9); // no key yet: the setting
   });
 
+  it('plays the Gajdy śląskie in low E flat, below A', () => {
+    const silesian = BagpipeTypes.Silesian;
+    expect(getKeyTranspose({ bagpipeType: silesian, tonic: 3 }, 0)).toBe(-6);
+    expect(getKeyTranspose({ bagpipeType: silesian, tonic: 0 }, 0)).toBe(-6); // C -> E flat
+    expect(getKeyTranspose({ bagpipeType: silesian }, 6)).toBe(-6);
+    expect(getBagpipeKeys(silesian)).toEqual([3]);
+  });
+
   it('keeps the Great Polish bagpipe in B or B flat', () => {
     const polish = BagpipeTypes.Polish;
     expect(getKey({ bagpipeType: polish }, 0)).toBe(10); // A -> B flat

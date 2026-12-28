@@ -1,5 +1,5 @@
 import { BagpipeTypes } from "../interfaces";
-import { coeff, tinWhistleImage, tripleChanterImage, zywiecImage } from "./bagpipesHolesPositions";
+import { coeff, tinWhistleImage, tripleChanterImage, silesianImage } from "./bagpipesHolesPositions";
 
 export interface BagpipesImagesProperties {
   main_pipe: {
@@ -191,13 +191,13 @@ export const bagpipesImagesProperties: {
       noteNameColor: "#000",
     },
   },
-  [BagpipeTypes.Zywiec]: {
+  [BagpipeTypes.Silesian]: {
     main_pipe: {
-      width: zywiecImage.width * zywiecImage.scale,
-      heigth: zywiecImage.height * zywiecImage.scale,
-      imageScale: zywiecImage.scale,
-      leftMargin: zywiecImage.leftMargin,
-      topMargin: zywiecImage.topMargin,
+      width: silesianImage.width * silesianImage.scale,
+      heigth: silesianImage.height * silesianImage.scale,
+      imageScale: silesianImage.scale,
+      leftMargin: silesianImage.leftMargin,
+      topMargin: silesianImage.topMargin,
     },
     bg: {
       width: 400,

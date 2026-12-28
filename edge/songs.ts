@@ -98,7 +98,7 @@ export const instrumentLabels: Record<string, string> = {
   pl: 'Greater Poland bagpipe',
   tw: 'Tin whistle',
   tc: 'Podhale bagpipe (Koza podhalańska)',
-  zyw: 'Żywiec bagpipe (Dudy żywieckie)',
+  sl: 'Silesian bagpipe (Gajdy śląskie)',
 };
 
 export const typeLabel = (type: string) => songTypeLabels[type] || 'Traditional';
@@ -237,7 +237,7 @@ export const pageText: Record<Lang, PageText> = {
       pl: 'Вялікапольская дуда',
       tw: 'Тынавая свісцёлка',
       tc: 'Дуда падгалянская',
-      zyw: 'Дуда жывецкая',
+      sl: 'Сілезская дуда',
     },
   },
   pl: {
@@ -293,7 +293,7 @@ export const pageText: Record<Lang, PageText> = {
       pl: 'Dudy wielkopolskie',
       tw: 'Tin whistle',
       tc: 'Koza podhalańska',
-      zyw: 'Dudy żywieckie',
+      sl: 'Gajdy śląskie',
     },
   },
 };
