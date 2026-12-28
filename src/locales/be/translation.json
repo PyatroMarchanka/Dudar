@@ -62,6 +62,10 @@
     "updatesTitle": "Абнаўленні:",
     "donate": "Падтрымаць праект"
   },
+  "bagpipeFamilies": {
+    "belarusian": "Беларускія дуды",
+    "polish": "Польскія дуды"
+  },
   "dudas": {
     "belNonTradDuda": "Беларуская дуда ў закрытай манеры",
     "belOpenDuda": "Беларуская дуда ў адкрытай манеры",

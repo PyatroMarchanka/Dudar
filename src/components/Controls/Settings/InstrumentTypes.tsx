@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { store } from "../../../context";
 import { BagpipeTypes } from "../../../interfaces";
@@ -7,10 +7,8 @@ import styled from "styled-components";
 import { settingsColors } from "./styles";
 import { bagpipes } from "../../../dataset/bagpipes";
 import { useUpdateUserSettings } from "../../../hooks/useGoogleProfile";
-import Modal from "../../global/Modal";
-import { IconButton } from "@material-ui/core";
 import { Icon } from "../../global/Icon";
-import { Add } from "@material-ui/icons";
+import { ExpandMore } from "@material-ui/icons";
 import { currentBrand, isFluteBrand, isFluteInstrument } from "../../../brand";
 import { keyForInstrument } from "../../../utils/instrumentKey";
 
@@ -23,16 +21,20 @@ export const InstrumentTypes = () => {
     setTranspose,
   } = useContext(store);
 
-  // Bagpipes of one country share a row: it shows the chosen one (or the first),
-  // and the + button opens the list of them all
-  const bagpipeGroups = [
-    [
-      BagpipeTypes.BelarusianTraditionalDuda,
-      BagpipeTypes.BelarusianOpenDuda,
-      BagpipeTypes.BelarusianNONTraditionalDuda,
-    ],
-    [BagpipeTypes.Polish, BagpipeTypes.TripleChanter, BagpipeTypes.Silesian],
+  // Bagpipes of one family share a row: its bold title is the family, the chosen
+  // type (or the first) is shown under it, and the arrow opens the types below
+  const bagpipeGroups: { family: string; types: BagpipeTypes[] }[] = [
+    {
+      family: "belarusian",
+      types: [
+        BagpipeTypes.BelarusianTraditionalDuda,
+        BagpipeTypes.BelarusianOpenDuda,
+        BagpipeTypes.BelarusianNONTraditionalDuda,
+      ],
+    },
+    { family: "polish", types: [BagpipeTypes.Polish, BagpipeTypes.TripleChanter, BagpipeTypes.Silesian] },
   ];
+  const [openFamily, setOpenFamily] = useState<string | null>(null);
   const otherTypes = [BagpipeTypes.Dudelsack, BagpipeTypes.Highlander];
 
   const onChange = (bagpipeType: BagpipeTypes) => {
@@ -67,38 +69,36 @@ export const InstrumentTypes = () => {
 
   return (
     <InstrumentTypesContainer>
-      {bagpipeGroups.map((group) => {
-        const shown = group.includes(bagpipeType) ? bagpipeType : group[0];
+      {bagpipeGroups.map(({ family, types }) => {
+        const shown = types.includes(bagpipeType) ? bagpipeType : types[0];
+        const isOpen = openFamily === family;
         return (
-          <BagpipeGroup key={group[0]}>
-            <TypeItem onClick={() => onChange(shown)}>
-              <RedRadio
-                checked={group.includes(bagpipeType)}
-                name="radio-button-demo"
-                inputProps={{ "aria-label": "C" }}
-              />
-              <BigTitle>{t(`dudas.${bagpipes[shown].name}`)}</BigTitle>
-            </TypeItem>
-
-            <Modal
-              triggerComponent={
-                <IconButton>
-                  <Icon type="material" fill={settingsColors.ink} Icon={Add} />
-                </IconButton>
-              }
+          <div key={family}>
+            <TypeItem
+              role="button"
+              aria-expanded={isOpen}
+              onClick={() => setOpenFamily(isOpen ? null : family)}
             >
-              {group.map((type) => (
-                <TypeItem key={type} onClick={() => onChange(type)}>
-                  <RedRadio
-                    checked={type === bagpipeType}
-                    name="radio-button-demo"
-                    inputProps={{ "aria-label": "C" }}
-                  />
-                  <BigTitle>{t(`dudas.${bagpipes[type].name}`)}</BigTitle>
-                </TypeItem>
-              ))}
-            </Modal>
-          </BagpipeGroup>
+              <RedRadio checked={types.includes(bagpipeType)} name="radio-button-demo" inputProps={{ "aria-label": "C" }} />
+              <FamilyTitle>
+                <strong>{t(`bagpipeFamilies.${family}`)}</strong>
+                <span>{t(`dudas.${bagpipes[shown].name}`)}</span>
+              </FamilyTitle>
+              <Arrow $open={isOpen}>
+                <Icon type="material" fill={settingsColors.ink} Icon={ExpandMore} />
+              </Arrow>
+            </TypeItem>
+            {isOpen && (
+              <FamilyTypes>
+                {types.map((type) => (
+                  <TypeItem key={type} onClick={() => onChange(type)}>
+                    <RedRadio checked={type === bagpipeType} name="radio-button-demo" inputProps={{ "aria-label": "C" }} />
+                    <BigTitle>{t(`dudas.${bagpipes[type].name}`)}</BigTitle>
+                  </TypeItem>
+                ))}
+              </FamilyTypes>
+            )}
+          </div>
         );
       })}
       {otherTypes.map((type, i) => (
@@ -115,12 +115,37 @@ export const InstrumentTypes = () => {
   );
 };
 
-const BagpipeGroup = styled.div`
+const FamilyTitle = styled.div`
   display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  padding-right: 8px;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  margin: 8px 0 8px 4px;
+  font-family: "Inter";
+  color: ${settingsColors.ink};
+
+  strong {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 140%;
+  }
+
+  span {
+    font-size: 14px;
+    line-height: 130%;
+    opacity: 0.75;
+  }
+`;
+
+const Arrow = styled.div<{ $open: boolean }>`
+  display: flex;
+  margin-left: 8px;
+  transition: transform 0.2s;
+  transform: rotate(${({ $open }) => ($open ? "180deg" : "0deg")});
+`;
+
+const FamilyTypes = styled.div`
+  padding-left: 28px;
 `;
 
 const InstrumentTypesContainer = styled.div`
