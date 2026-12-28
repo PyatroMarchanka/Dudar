@@ -212,7 +212,8 @@ export const bagpipesImagesProperties: {
       brickhHeight: coeff(18),
       brickHeightHalf: coeff(18 / 2),
       notesScale: 0.3,
-      brickLeftMargin: 45,
+      // Notes start playing at the chanter's right edge (x 202 on the photo, at the bottom hole)
+      brickLeftMargin: 202 * silesianImage.scale + silesianImage.leftMargin + 4,
       notesNamesLeftMargin: coeff(5),
       noteNameColor: "#000",
     },
