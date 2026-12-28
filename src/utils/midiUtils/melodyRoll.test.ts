@@ -197,6 +197,14 @@ describe('melody key', () => {
     expect(getKeyTranspose({ tonic: 0 }, -2)).toBe(3);
   });
 
+  it('plays a melody in its key near A, whatever the transpose setting', () => {
+    // A melody uploaded in C sounds from C5 even for a viewer whose bagpipe is set to low C
+    expect(getKeyTranspose({ tonic: 0 }, -9)).toBe(3);
+    expect(getKeyTranspose({ tonic: 0 }, -10)).toBe(3);
+    expect(getKeyTranspose({ tonic: 4 }, 7)).toBe(-5); // E stays below A
+    expect(getKeyTranspose({}, -9)).toBe(-9); // no key yet: the setting
+  });
+
   it('keeps the Great Polish bagpipe in B or B flat', () => {
     const polish = BagpipeTypes.Polish;
     expect(getKey({ bagpipeType: polish }, 0)).toBe(10); // A -> B flat

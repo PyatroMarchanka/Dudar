@@ -52,11 +52,15 @@ export const keyToTranspose = (tonic: number, near = 0) => {
 // Semitones the editor shifts the melody by to sound in its key. A bagpipe that
 // plays only in a few keys (the Great Polish one: B or B flat) is kept to them,
 // the same way the player's settings switch the key when that bagpipe is chosen.
+// A melody with its own key sounds in the octave nearest to A, whatever the
+// viewer's transpose setting is, so the author and the admin who reviews it hear
+// the same notes: a melody in C sounds from C5, not from C4 a sixth below A,
+// which is too low for a bagpipe.
 export const getKeyTranspose = (
   roll: Pick<MelodyRoll, 'tonic'> & { bagpipeType?: BagpipeTypes },
   transpose: number
 ) => {
-  const keyTranspose = roll.tonic === undefined ? transpose : keyToTranspose(roll.tonic, transpose);
+  const keyTranspose = roll.tonic === undefined ? transpose : keyToTranspose(roll.tonic);
   return roll.bagpipeType ? keyForInstrument(roll.bagpipeType, keyTranspose) : keyTranspose;
 };
 
