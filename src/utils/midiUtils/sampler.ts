@@ -50,12 +50,15 @@ const polishUrls = {
   'G#5': "samples/polish-duda/G#4.mp3",
 };
 
+// Keyed by the pitch each file really sounds. All but D#6.mp3 sound an octave
+// above their file name (F4.mp3 is F5, 698 Hz): keyed by the file name, the
+// notes from C#6 up, which use D#6.mp3, dropped an octave under the rest.
 const fluteUrls = {
-  F4: "samples/flute-samples/F4.mp3",
-  "G#4": "samples/flute-samples/G#4.mp3",
-  C5: "samples/flute-samples/C5.mp3",
-  G5: "samples/flute-samples/G5.mp3",
-  "A#5": "samples/flute-samples/A#5.mp3",
+  F5: "samples/flute-samples/F4.mp3",
+  "G#5": "samples/flute-samples/G#4.mp3",
+  C6: "samples/flute-samples/C5.mp3",
+  G6: "samples/flute-samples/G5.mp3",
+  "A#6": "samples/flute-samples/A#5.mp3",
   "D#6": "samples/flute-samples/D#6.mp3",
 };
 
