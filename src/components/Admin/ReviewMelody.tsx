@@ -17,7 +17,7 @@ import { LinksEditor } from './LinksEditor';
 import { MelodyInfo, MelodyLink } from '../../api/melodies';
 import { cleanUrl, isEmptyLink } from '../../utils/melodyInfo';
 
-const TIME_SIGNATURES: TimeSignatures[] = ['3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '8/8', '9/8', '10/8', '11/8'];
+const TIME_SIGNATURES: TimeSignatures[] = ['2/4', '3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '8/8', '9/8', '10/8', '11/8', '12/8'];
 const DEFAULT_BPM = 100;
 
 // The approve form, in real BPM; sent as the catalog's double tempo

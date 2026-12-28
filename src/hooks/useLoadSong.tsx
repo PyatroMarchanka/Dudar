@@ -1,7 +1,9 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { store } from '../context';
 import { Song } from '../dataset/songs/interfaces';
+import { Midi } from '@tonejs/midi';
 import { convertNoteToMidiPitch, prepareSongMidi } from '../utils/midiUtils';
+import { isWrittenForInstrument } from '../utils/midiUtils/isWrittenForInstrument';
 import { isAbcMelodySong, isMelodySong, melodySongToMidi } from '../utils/midiUtils/catalogMelody';
 import { notesMaps } from '../dataset/bagpipesNotesMaps';
 import { SharpNotesEnum } from '../interfaces';
@@ -107,6 +109,7 @@ export const useLoadSong = () => {
         } else {
           const file = await songApi.getSong(song);
           buffer = await file.arrayBuffer();
+          normalizeOctaves = !isWrittenForInstrument(new Midi(buffer), bagpipeType);
         }
 
         const {
@@ -140,11 +143,13 @@ export const useLoadSong = () => {
       tempo,
       transpose,
       playableNotes,
+      bagpipeType,
     ]
   );
 
-  // An ABC melody song is rearranged for the instrument, so it's rebuilt when the instrument changes
-  const instrumentKey = activeSong && isAbcMelodySong(activeSong) ? `${transpose}:${bagpipeType}` : '';
+  // An ABC melody song is rearranged for the instrument, so it's rebuilt when the instrument changes.
+  // A file is reloaded on another instrument too: whether its octaves are moved depends on it.
+  const instrumentKey = activeSong && isAbcMelodySong(activeSong) ? `${transpose}:${bagpipeType}` : bagpipeType;
 
   useEffect(() => {
     if (activeSong) {
