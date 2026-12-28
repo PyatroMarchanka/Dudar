@@ -1,5 +1,5 @@
 import { BagpipeTypes } from "../interfaces";
-import { coeff, tinWhistleImage, tripleChanterImage } from "./bagpipesHolesPositions";
+import { coeff, tinWhistleImage, tripleChanterImage, zywiecImage } from "./bagpipesHolesPositions";
 
 export interface BagpipesImagesProperties {
   main_pipe: {
@@ -187,6 +187,32 @@ export const bagpipesImagesProperties: {
       notesScale: 0.3,
       // Notes start playing at the chanter's right edge (x 291 on the photo)
       brickLeftMargin: 291 * tripleChanterImage.scale + tripleChanterImage.leftMargin + 4,
+      notesNamesLeftMargin: coeff(5),
+      noteNameColor: "#000",
+    },
+  },
+  [BagpipeTypes.Zywiec]: {
+    main_pipe: {
+      width: zywiecImage.width * zywiecImage.scale,
+      heigth: zywiecImage.height * zywiecImage.scale,
+      imageScale: zywiecImage.scale,
+      leftMargin: zywiecImage.leftMargin,
+      topMargin: zywiecImage.topMargin,
+    },
+    bg: {
+      width: 400,
+      heigth: 664,
+      imageScale: 0.8,
+      leftMargin: 60,
+      topMargin: -40,
+      opacity: 0.3,
+    },
+    notes: {
+      lineHeight: 2,
+      brickhHeight: coeff(18),
+      brickHeightHalf: coeff(18 / 2),
+      notesScale: 0.3,
+      brickLeftMargin: 45,
       notesNamesLeftMargin: coeff(5),
       noteNameColor: "#000",
     },

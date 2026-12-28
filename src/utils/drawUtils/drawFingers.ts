@@ -1,6 +1,6 @@
 import { imagesTree, kozaFingerImages, polishFingerImages, whistleFingerImages } from "../../dataset/bagpipeImages";
 import { activeNoteNames, bagpipes, coveredHoles } from "../../dataset/bagpipes";
-import { tripleChanterFingerXOffsets } from "../../dataset/bagpipesHolesPositions";
+import { tripleChanterFingerXOffsets, zywiecFingerXOffsets } from "../../dataset/bagpipesHolesPositions";
 import { BagpipeTypes, SharpNotes, SharpNotesEnum } from "../../interfaces";
 
 type HoleType = "normal" | "double" | "doubleHalf";
@@ -56,6 +56,19 @@ const getXpos = (
         backFingerIdx: undefined,
         firstRightHandIdx: 3,
         xOffsets: tripleChanterFingerXOffsets,
+      };
+    // Six front holes, no thumb hole: left hand on the top three, right hand below
+    case BagpipeTypes.Zywiec:
+      return {
+        backXposNormal: 0,
+        backXposActive: 0,
+        xPosNormal: 40,
+        xPosNormalActive: 52,
+        fingerSize: 36,
+        yOffset: 18,
+        backFingerIdx: undefined,
+        firstRightHandIdx: 3,
+        xOffsets: zywiecFingerXOffsets,
       };
     default:
       return {
@@ -139,6 +152,7 @@ const getHoleType = (
     [BagpipeTypes.Polish]: {},
     [BagpipeTypes.TinWhistle]: {},
     [BagpipeTypes.TripleChanter]: {},
+    [BagpipeTypes.Zywiec]: {},
   };
 
   return map[bagpipeType][i] || "normal";

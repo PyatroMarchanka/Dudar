@@ -135,6 +135,24 @@ const tripleChanterNotes: BagpipeNotesMap = {
   [SharpNotesEnum["F#5"]]: [1, 2, 3, 4, 5], // d2
 };
 
+// Dudy żywieckie (Żywiec bagpipe): six holes on the front, closed fingering, one
+// hole opened at a time from the bottom up. Holes are numbered top to bottom.
+// The chanter plays c1 d1 e1 fis1 g1 a1 h1 c2 over a d drone, so its tonic is d
+// and c1 is a subtonic under it. Written here in A like the other bagpipes
+// (G4 A4 B4 C#5 D5 E5 F#5 G5): the key is set to D, see instrumentKey.ts.
+// The finger chart gives the top note (c2, written G5) the same fingering as d1:
+// only the bottom hole open.
+const zywiecNotes: BagpipeNotesMap = {
+  [SharpNotesEnum.G4]: [0, 1, 2, 3, 4, 5],
+  [SharpNotesEnum.A4]: [0, 1, 2, 3, 4],
+  [SharpNotesEnum.B4]: [0, 1, 2, 3, 5],
+  [SharpNotesEnum["C#5"]]: [0, 1, 2, 4, 5],
+  [SharpNotesEnum.D5]: [0, 1, 3, 4, 5],
+  [SharpNotesEnum.E5]: [0, 2, 3, 4, 5],
+  [SharpNotesEnum["F#5"]]: [1, 2, 3, 4, 5],
+  [SharpNotesEnum.G5]: [0, 1, 2, 3, 4],
+};
+
 // Everything from the upper tonic (A5) up is overblown
 const tinWhistleOverblownNotes = Object.keys(tinWhistleNotes).filter(
   (note) => note.endsWith("6") || ["A5", "A#5", "B5"].includes(note)
@@ -154,6 +172,7 @@ export const notesMaps = {
   [BagpipeTypes.Highlander]: highlanderNotes,
   [BagpipeTypes.TinWhistle]: tinWhistleNotes,
   [BagpipeTypes.TripleChanter]: tripleChanterNotes,
+  [BagpipeTypes.Zywiec]: zywiecNotes,
 };
 
 // Optional loudness of each chanter note, as a share of full velocity (1 = 100%).
@@ -215,9 +234,21 @@ const belarusianOpenDudaVelocity: BagpipeNotesVelocity = {
   [SharpNotesEnum.A5]: 1,
 };
 
+const zywiecVelocity: BagpipeNotesVelocity = {
+  [SharpNotesEnum.G4]: 0.5,
+  [SharpNotesEnum.A4]: 0.57,
+  [SharpNotesEnum.B4]: 0.64,
+  [SharpNotesEnum["C#5"]]: 0.71,
+  [SharpNotesEnum.D5]: 0.79,
+  [SharpNotesEnum.E5]: 0.86,
+  [SharpNotesEnum["F#5"]]: 0.93,
+  [SharpNotesEnum.G5]: 1,
+};
+
 export const notesVelocities: { [key: string]: BagpipeNotesVelocity } = {
   [BagpipeTypes.BelarusianTraditionalDuda]: belarusianTraditionalDudaVelocity,
   [BagpipeTypes.BelarusianNONTraditionalDuda]: belarusianNONTraditionalDudaVelocity,
   [BagpipeTypes.BelarusianOpenDuda]: belarusianOpenDudaVelocity,
   [BagpipeTypes.Polish]: polishDudaVelocity,
+  [BagpipeTypes.Zywiec]: zywiecVelocity,
 };
