@@ -213,6 +213,38 @@ export const tripleChanterFingerXOffsets = tripleChanterHoleCenters.map(
   ({ x }) => (x - tripleChanterHoleCenters[0].x) * tripleChanterImage.scale
 );
 
+// Dudy żywieckie positions are measured on /images/zywiec/chanter.png (300x800px):
+// six holes, one on each segment of the chanter, top to bottom.
+export const zywiecImage = { scale: 1, leftMargin: -100, topMargin: -170, width: 300, height: 800 };
+
+const zywiecHoleCenters = [
+  { x: 165, y: 282 },
+  { x: 168, y: 345 },
+  { x: 171, y: 405 },
+  { x: 173, y: 472 },
+  { x: 176, y: 540 },
+  { x: 179, y: 617 },
+];
+const zywiecHoleDiameter = 18;
+// Where the notes played with every hole covered run, under the bottom hole
+const zywiecClosedLineY = 680;
+
+const toZywiecCanvasY = (y: number) => y * zywiecImage.scale + zywiecImage.topMargin;
+const toZywiecCanvasX = (x: number) => x * zywiecImage.scale + zywiecImage.leftMargin;
+
+const zywiecHoles: BagpipeHolesPositions = {
+  closable: zywiecHoleCenters.map(({ x, y }) => ({
+    yPos: toZywiecCanvasY(y) - zywiecHoleDiameter / 2,
+    leftMargin: toZywiecCanvasX(x) - zywiecHoleDiameter / 2,
+    diameter: zywiecHoleDiameter,
+  })),
+  linesYPositions: [...zywiecHoleCenters.map(({ y }) => toZywiecCanvasY(y)), toZywiecCanvasY(zywiecClosedLineY)],
+  fingersYPositions: zywiecHoleCenters.map(({ y }) => toZywiecCanvasY(y)),
+};
+
+// The chanter leans a little: how far right of the top hole each finger goes
+export const zywiecFingerXOffsets = zywiecHoleCenters.map(({ x }) => (x - zywiecHoleCenters[0].x) * zywiecImage.scale);
+
 export const holesPositions = {
   [BagpipeTypes.BelarusianTraditionalDuda]: belarusianTraditionalHoles,
   [BagpipeTypes.BelarusianNONTraditionalDuda]: belarusianNONTraditionalHoles,
@@ -222,4 +254,5 @@ export const holesPositions = {
   [BagpipeTypes.Highlander]: highlanderHoles,
   [BagpipeTypes.TinWhistle]: tinWhistleHoles,
   [BagpipeTypes.TripleChanter]: tripleChanterHoles,
+  [BagpipeTypes.Zywiec]: zywiecHoles,
 };

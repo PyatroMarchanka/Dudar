@@ -163,6 +163,7 @@ export enum BagpipeTypes {
   Polish = "pl",
   TinWhistle = "tw",
   TripleChanter = "tc",
+  Zywiec = "zyw",
 }
 
 export enum Languages {

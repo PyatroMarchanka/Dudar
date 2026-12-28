@@ -92,4 +92,6 @@ export const fingersMaps = {
   [BagpipeTypes.TinWhistle]: notesMaps[BagpipeTypes.TinWhistle],
   // One finger per hole here too
   [BagpipeTypes.TripleChanter]: notesMaps[BagpipeTypes.TripleChanter],
+  // Six holes, six fingers
+  [BagpipeTypes.Zywiec]: notesMaps[BagpipeTypes.Zywiec],
 };

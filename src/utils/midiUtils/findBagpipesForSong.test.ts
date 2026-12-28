@@ -99,3 +99,27 @@ describe('ABC melodies with two notes at once', () => {
     expect(bagpipesFor(head + '|:[F2A2][G2=B2]|cdcA|F4:|')).toEqual([]);
   });
 });
+
+describe('Dudy żywieckie melodies', () => {
+  const { abcToMidi } = require('./abcToMidi');
+  const { notesMaps } = require('../../dataset/bagpipesNotesMaps');
+  const { convertNoteToMidiPitch } = require('./noteUtils');
+  const { keyForInstrument } = require('../instrumentKey');
+  const bagpipesFor = (abc: string) =>
+    Object.values(BagpipeTypes).filter((bagpipeType) => {
+      const playableNotes = Object.keys(notesMaps[bagpipeType]).map((note) => convertNoteToMidiPitch(note));
+      const { buffer } = abcToMidi(abc, { instrument: { transpose: keyForInstrument(bagpipeType, 0), playableNotes } });
+      return findBagpipesForSong(new Midi(buffer)).includes(bagpipeType);
+    });
+
+  // D Mixolydian over the d drone, down to the c1 subtonic
+  const tune = 'X:1\nT:Zywiec\nM:2/4\nL:1/8\nK:D\n|:DFAF|GFED|=CDEF|GA=cB|AGFE|D4:|';
+
+  it('plays a D tune in its scale on the Dudy żywieckie', () => {
+    expect(bagpipesFor(tune)).toContain(BagpipeTypes.Zywiec);
+  });
+
+  it('leaves its tunes playable on other bagpipes too', () => {
+    expect(bagpipesFor(tune).length).toBeGreaterThan(1);
+  });
+});

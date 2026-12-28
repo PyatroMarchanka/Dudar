@@ -17,6 +17,12 @@ describe('keyForInstrument', () => {
     expect(keyForInstrument(BagpipeTypes.TripleChanter, 8)).toBe(8);
   });
 
+  it('moves the Dudy żywieckie to D', () => {
+    expect(keyForInstrument(BagpipeTypes.Zywiec, 0)).toBe(5);
+    expect(keyForInstrument(BagpipeTypes.Zywiec, 1)).toBe(5);
+    expect(keyForInstrument(BagpipeTypes.Zywiec, -7)).toBe(-7);
+  });
+
   it('leaves other bagpipes alone', () => {
     expect(keyForInstrument(BagpipeTypes.Highlander, 0)).toBe(0);
   });

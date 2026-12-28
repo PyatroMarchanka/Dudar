@@ -109,7 +109,9 @@ const createSampler = (key: SamplerKey): SamplerEntry => {
 
 const getSamplerKey = (bagpipeType: BagpipeTypes): SamplerKey => {
   switch (bagpipeType) {
+    // The Belarusian duda's samples cover the Dudy żywieckie's range in D
     case BagpipeTypes.BelarusianTraditionalDuda:
+    case BagpipeTypes.Zywiec:
       return "belTrad";
     case BagpipeTypes.Dudelsack:
     case BagpipeTypes.Highlander:
@@ -161,6 +163,7 @@ const getSampler = (bagpipeType: BagpipeTypes): Tone.Sampler => getSamplerEntry(
 const getVelocity = (bagpipeType: BagpipeTypes, volume: number) => {
   switch (bagpipeType) {
     case BagpipeTypes.BelarusianTraditionalDuda:
+    case BagpipeTypes.Zywiec:
       return 1;
     case BagpipeTypes.Polish:
       return volume + 1;
@@ -219,6 +222,7 @@ export const polishDroneFileLengthMs = 25000;
 export const getDroneLength = (bagpipeType: BagpipeTypes) => {
   switch (bagpipeType) {
     case BagpipeTypes.BelarusianTraditionalDuda:
+    case BagpipeTypes.Zywiec:
       return bdDroneFileLengthMs;
     case BagpipeTypes.BelarusianOpenDuda:
     case BagpipeTypes.BelarusianNONTraditionalDuda:
