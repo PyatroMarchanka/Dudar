@@ -62,6 +62,10 @@
     "updatesTitle": "Updates:",
     "donate": "Buy me a beer"
   },
+  "bagpipeFamilies": {
+    "belarusian": "Belarusian dudas",
+    "polish": "Polish bagpipes"
+  },
   "dudas": {
     "belNonTradDuda": "Belarusian Nontraditional Closed Duda",
     "belOpenDuda": "Belarusian Open Duda",
