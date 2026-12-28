@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import styled, { createGlobalStyle } from 'styled-components';
 import { store } from '../../context';
 import { transposeNote } from '../../utils/midiUtils';
+import { isFluteInstrument } from '../../brand';
 import { buildSheet, Sheet, TICKS_PER_QUARTER } from './notation';
 import { findNoteAt, getKeyInfo, renderSheet, RenderedSheet } from './utils';
 import { detectMode, pitchClassOf, signatureTonic } from './mode';
@@ -25,7 +26,7 @@ interface MusicSheetProps {
 
 const MusicSheet: React.FC<MusicSheetProps> = ({ player }) => {
   const {
-    state: { transpose, midiData, activeSong, isPlaying, screenSize },
+    state: { transpose, midiData, activeSong, isPlaying, screenSize, bagpipeType },
   } = useContext(store);
   const { t } = useTranslation('translation');
   const { setTick, tick } = useNotesMoving();
@@ -52,8 +53,10 @@ const MusicSheet: React.FC<MusicSheetProps> = ({ player }) => {
     if (!melody) return null;
     try {
       // Show the pitches that are actually played, so they match the transposed key signature.
+      // Whistle music is written an octave below the sound (a D whistle's low D is written D4).
+      const writtenOctave = isFluteInstrument(bagpipeType) ? -12 : 0;
       const notes = melody.notes.map((note) => ({
-        midi: note.midi + transpose,
+        midi: note.midi + transpose + writtenOctave,
         ticks: note.ticks,
         durationTicks: note.durationTicks,
       }));
@@ -67,7 +70,7 @@ const MusicSheet: React.FC<MusicSheetProps> = ({ player }) => {
       console.error('Failed to build music sheet', error);
       return null;
     }
-  }, [midiData, activeSong, transpose, tonality]);
+  }, [midiData, activeSong, transpose, tonality, bagpipeType]);
 
   useEffect(() => {
     const element = scrollRef.current;
